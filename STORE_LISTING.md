@@ -80,6 +80,23 @@ npx web-ext build --source-dir . --artifacts-dir web-ext-artifacts --overwrite-d
 
 Upload `web-ext-artifacts/polykit-1.0.0.zip`.
 
+## Optional: CRX for direct distribution
+
+Chrome Web Store submissions use the ZIP above. If you also want a self-hosted `.crx`:
+
+```bash
+TMP="$(mktemp -d)"
+unzip -q web-ext-artifacts/polykit-1.0.0.zip -d "$TMP/extension"
+"/Applications/Google Chrome Canary.app/Contents/MacOS/Google Chrome Canary" \
+  --pack-extension="$TMP/extension" \
+  --pack-extension-key=keys/polykit.pem \
+  --user-data-dir="$TMP/profile" \
+  --no-first-run --no-default-browser-check
+mv "$TMP/extension.crx" web-ext-artifacts/polykit-1.0.0.crx
+```
+
+Keep `keys/polykit.pem` safe and never commit it. The CRX extension ID is derived from that key; losing it means future CRX updates would get a different ID. Both `keys/` and `*.crx` are git-ignored.
+
 ## Submit
 
 1. Firefox AMO: https://addons.mozilla.org/developers/addon/submit/ — choose "Submit a new add-on", upload the ZIP, then complete listing, category, license and privacy answers above.
