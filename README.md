@@ -1,26 +1,27 @@
 # PolyKit
 
-A Chrome + Firefox extension that rethemes all of [polyworld.games](https://polyworld.games/). Click the PolyKit icon in your browser toolbar to open the customization panel; changes apply to open PolyWorld tabs instantly.
+A Chrome + Firefox extension for [polyworld.games](https://polyworld.games/). It lets you customize PolyWorld's look and highlights blocked words in red as you type on PolyWorld pages. Click the PolyKit icon in your browser toolbar to open the panel; changes apply to open PolyWorld tabs instantly.
 
 PolyKit is an unofficial, independent project and is not affiliated with or endorsed by PolyWorld.
 
-## What you can change
+## What it does
 
+- Highlights words/phrases from the [pw-profanity-words](https://github.com/PolyKit-PolyWorld-Browser-Extension/pw-profanity-words) list in red while you type on `polyworld.games` (opt-out toggle in the popup).
 - 10 ready-made themes: PolyWorld, Midnight, Sunset, Ocean, Lavender, Cherry, Mint, Gold, Mono and Cyberpunk.
-- Light, dark, match-the-site, or follow your system appearance.
+- Light, dark, match-the-site, or follow your system appearance — plus an optional **Twenty Six Point Six** classic wide layout that works with any of them.
 - Accent, background, panel and text colors.
 - Font family, text size and corner radius.
 - Compact navigation and reduced seasonal effects.
 - Custom CSS for anything else, injected only on PolyWorld pages.
 
-PolyKit works on `polyworld.games` and its subdomains.
+The extension works on `polyworld.games` and its subdomains.
 
 ## Install in Chrome
 
 1. Open `chrome://extensions`.
 2. Turn on **Developer mode**.
 3. Click **Load unpacked** and select this folder.
-4. Pin PolyKit from the extensions menu so the toolbar button is always visible.
+4. Pin the extension from the extensions menu so the toolbar button is always visible.
 
    
 MacBlue from Nov 26: its on the Chrome Web Store! yippie! https://chromewebstore.google.com/detail/polykit/apoonfiofnjpfhbhnlifcnkceegdlpge
@@ -37,17 +38,17 @@ Temporary add-ons are removed when Firefox restarts. For a permanent install, bu
 ## Use it
 
 1. Go to https://polyworld.games/.
-2. Click the PolyKit icon at the top of your browser.
+2. Click the extension icon at the top of your browser.
 3. Pick a theme, tweak the colors, and watch the site update live.
 
-"Match site" lets PolyWorld's own theme toggle keep working. Choosing Light, Dark or Auto makes PolyKit control the site appearance instead. Settings are saved in the browser and restored when you return.
+"Match site" lets PolyWorld's own theme toggle keep working. Choosing Light, Dark or Auto makes the extension control the site appearance instead. Settings are saved in the browser and restored when you return.
 
 ## Files
 
 - `manifest.json` — Manifest V3, shared by Chrome and Firefox.
 - `icons/` — Toolbar and store icons generated from `Logos/59.png`.
-- `content/` — Theme injector running on PolyWorld pages.
-- `shared/` — Presets, color utilities and CSS generation.
+- `content/` — Theme injector and profanity highlighter running on PolyWorld pages.
+- `shared/` — Presets, color utilities, CSS generation, and the bundled blocked-words list.
 - `popup/` — The panel you see when you click the toolbar icon.
 
 ## Notes

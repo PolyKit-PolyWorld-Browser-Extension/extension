@@ -11,7 +11,7 @@
     <img class="pk-logo" src="../icons/icon48.png" alt="" width="44" height="44">
     <div class="pk-brand">
       <h1>PolyKit</h1>
-      <p>Theme all of PolyWorld</p>
+      <p>Customize &amp; enhance PolyWorld</p>
     </div>
     <label class="pk-switch" title="Turn PolyKit on or off">
       <input type="checkbox" id="enabled" aria-label="Enable PolyKit">
@@ -27,7 +27,9 @@
         <button type="button" data-mode="light">Light</button>
         <button type="button" data-mode="dark">Dark</button>
         <button type="button" data-mode="system">Auto</button>
+        <button type="button" id="classicToggle" aria-pressed="false" title="Classic wide layout">Twenty Six Point Six</button>
       </div>
+      <p class="pk-hint">Twenty Six Point Six is a layout. It works with any of the appearance modes above.</p>
     </section>
 
     <section class="pk-section">
@@ -99,6 +101,14 @@
       <label class="pk-check" for="reduceEffects">
         <input type="checkbox" id="reduceEffects">
         <span>Reduce seasonal effects</span>
+      </label>
+    </section>
+
+    <section class="pk-section">
+      <h2>Utilities</h2>
+      <label class="pk-check" for="highlightBlockedWords">
+        <input type="checkbox" id="highlightBlockedWords">
+        <span>Highlight blocked words in red</span>
       </label>
     </section>
 

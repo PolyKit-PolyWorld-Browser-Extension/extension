@@ -294,6 +294,7 @@
   PolyKit.DEFAULT_SETTINGS = {
     enabled: true,
     mode: 'site',
+    classic: false,
     preset: 'polyworld',
     colors: {
       accent: '',
@@ -306,6 +307,7 @@
     fontScale: 1,
     compact: false,
     reduceEffects: false,
+    highlightBlockedWords: true,
     customCSS: ''
   };
 

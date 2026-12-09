@@ -85,6 +85,85 @@
     fxManaged = false;
   }
 
+  function buildClassicRail() {
+    var rail = document.createElement('aside');
+    rail.id = 'pk-classic-rail';
+    rail.className = 'pk-classic-rail';
+    rail.setAttribute('aria-label', 'PolyWorld sidebar');
+    rail.innerHTML = `
+      <section class="pk-rail-section">
+        <h2>Balance</h2>
+        <div class="pk-rail-balance" data-pk-rail-balance></div>
+      </section>
+      <section class="pk-rail-section">
+        <h2>Currency</h2>
+        <a class="pk-rail-link" href="/buy-bricks/">Buy Bricks <span aria-hidden="true">+</span></a>
+        <a class="pk-rail-link" href="/buy-bux/">Buy Bux <span aria-hidden="true">+</span></a>
+        <a class="pk-rail-link" href="/exchange/">Exchange <span aria-hidden="true">&rsaquo;</span></a>
+        <a class="pk-rail-link" href="/trading/">Trade Limiteds <span aria-hidden="true">&rsaquo;</span></a>
+      </section>
+      <section class="pk-rail-section">
+        <h2>Game of the Week</h2>
+        <a class="pk-rail-card" href="/gotw/">
+          <strong>Vote for next week</strong>
+          <span class="pk-rail-note">Help pick the next GOTW winner.</span>
+        </a>
+      </section>
+      <section class="pk-rail-section">
+        <h2>Vote</h2>
+        <a class="pk-rail-link" href="/gotw/">Vote in this week&rsquo;s poll <span aria-hidden="true">&rsaquo;</span></a>
+      </section>
+      <section class="pk-rail-section">
+        <h2>Chat</h2>
+        <button class="pk-rail-link" type="button" data-pk-chat>Open chat <span aria-hidden="true">&rsaquo;</span></button>
+      </section>
+    `;
+    return rail;
+  }
+
+  function refreshClassicRail(rail) {
+    var slot = rail.querySelector('[data-pk-rail-balance]');
+    if (slot) {
+      var source = document.querySelector('.home-hero-currency') || document.querySelector('.pw-balance');
+      if (source && source.children.length) {
+        slot.innerHTML = '';
+        Array.prototype.forEach.call(source.children, function (child) {
+          slot.appendChild(child.cloneNode(true));
+        });
+      } else if (!slot.getAttribute('data-ready')) {
+        slot.innerHTML = '<span class="pk-rail-note">Sign in to see your balances.</span>';
+        slot.setAttribute('data-ready', '1');
+      }
+    }
+
+    var chat = rail.querySelector('[data-pk-chat]');
+    if (chat && !chat.getAttribute('data-ready')) {
+      chat.setAttribute('data-ready', '1');
+      chat.addEventListener('click', function () {
+        var bar = document.querySelector('#chat-friends-bar .chat-bar-header');
+        if (bar) {
+          bar.click();
+          return;
+        }
+        var widget = document.getElementById('chat-widget');
+        if (widget) widget.scrollIntoView({ behavior: 'smooth', block: 'end' });
+      });
+    }
+  }
+
+  function updateClassicRail() {
+    var existing = document.getElementById('pk-classic-rail');
+    if (!settings.enabled || !settings.classic || !document.body) {
+      if (existing) existing.remove();
+      return;
+    }
+    if (!existing) {
+      existing = buildClassicRail();
+      document.body.appendChild(existing);
+    }
+    refreshClassicRail(existing);
+  }
+
   function applyStored(value) {
     var previousMode = settings.mode;
     settings = PolyKit.normalizeSettings(value);
@@ -97,14 +176,18 @@
       restoreSiteEffects();
       root.removeAttribute('data-polykit');
       root.removeAttribute('data-polykit-compact');
+      root.removeAttribute('data-polykit-mode');
       if (themeStyle) themeStyle.textContent = '';
       if (customStyle) customStyle.textContent = '';
+      updateClassicRail();
       applying = false;
       return;
     }
 
     root.setAttribute('data-polykit', 'on');
     root.setAttribute('data-polykit-compact', settings.compact ? 'on' : 'off');
+    if (settings.classic) root.setAttribute('data-polykit-mode', 'twenty-six-six');
+    else root.removeAttribute('data-polykit-mode');
 
     if (settings.mode === 'site') {
       if (previousMode !== 'site') restoreSiteTheme();
@@ -125,6 +208,7 @@
     if (customStyle) customStyle.textContent = settings.customCSS || '';
     moveCustomStyleToEnd();
     updateMetaColor(desiredTheme());
+    updateClassicRail();
 
     applying = false;
   }
@@ -220,6 +304,7 @@
       promoteStyles();
       setupHeadObserver();
       updateMetaColor(desiredTheme());
+      updateClassicRail();
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', onDomReady);

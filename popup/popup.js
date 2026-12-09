@@ -38,9 +38,14 @@
   function render() {
     el('enabled').checked = settings.enabled;
 
-    Array.prototype.forEach.call(el('modeGroup').querySelectorAll('button'), function (button) {
+    Array.prototype.forEach.call(el('modeGroup').querySelectorAll('button[data-mode]'), function (button) {
       button.classList.toggle('active', button.getAttribute('data-mode') === settings.mode);
     });
+    var classicBtn = el('classicToggle');
+    if (classicBtn) {
+      classicBtn.classList.toggle('active', !!settings.classic);
+      classicBtn.setAttribute('aria-pressed', settings.classic ? 'true' : 'false');
+    }
 
     Array.prototype.forEach.call(el('presetGrid').querySelectorAll('button'), function (button) {
       button.classList.toggle('active', button.getAttribute('data-preset') === settings.preset);
@@ -60,6 +65,7 @@
     el('radiusOut').value = settings.radius + 'px';
     el('compact').checked = settings.compact;
     el('reduceEffects').checked = settings.reduceEffects;
+    el('highlightBlockedWords').checked = settings.highlightBlockedWords;
     if (document.activeElement !== el('customCSS')) el('customCSS').value = settings.customCSS;
   }
 
@@ -154,6 +160,15 @@
       persist(0);
     });
 
+    var classicToggle = el('classicToggle');
+    if (classicToggle) {
+      classicToggle.addEventListener('click', function () {
+        settings.classic = !settings.classic;
+        render();
+        persist(0);
+      });
+    }
+
     el('clearColors').addEventListener('click', function () {
       settings.colors = { accent: '', background: '', panel: '', text: '' };
       render();
@@ -184,6 +199,11 @@
 
     el('reduceEffects').addEventListener('change', function () {
       settings.reduceEffects = el('reduceEffects').checked;
+      persist(0);
+    });
+
+    el('highlightBlockedWords').addEventListener('change', function () {
+      settings.highlightBlockedWords = el('highlightBlockedWords').checked;
       persist(0);
     });
 

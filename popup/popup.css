@@ -139,6 +139,17 @@ body {
   background: var(--pk-ui-panel-2);
 }
 
+#classicToggle {
+  grid-column: 1 / -1;
+}
+
+.pk-hint {
+  margin: 8px 2px 0;
+  color: var(--pk-ui-muted);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
 .pk-segment button.active {
   color: #101410;
   background: var(--pk-ui-accent);

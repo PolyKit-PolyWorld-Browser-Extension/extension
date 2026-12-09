@@ -33,7 +33,7 @@ Unofficial PolyWorld theme tool. Click the toolbar icon to change colors, preset
 ## Full description (paste into both stores)
 
 ```text
-PolyKit lets you retheme polyworld.games from a button in your browser toolbar. Pick one of ten ready-made themes, then adjust accent, background, panel and text colors, fonts, text size, corner radius, compact navigation and seasonal effects. An optional custom CSS box is available for advanced tweaks.
+PolyKit lets you retheme polyworld.games from a button in your browser toolbar. Pick one of ten ready-made themes, then adjust accent, background, panel and text colors, fonts, text size, corner radius, compact navigation and seasonal effects. An optional Twenty Six Point Six classic wide layout works with light, dark, match-site or auto appearance and respects your colors and corner radius. An optional custom CSS box is available for advanced tweaks.
 
 PolyKit is an unofficial, independent project and is not affiliated with or endorsed by PolyWorld.
 

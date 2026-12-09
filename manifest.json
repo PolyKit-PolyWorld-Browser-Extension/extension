@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "PolyKit",
   "short_name": "PolyKit",
-  "version": "1.0.0",
-  "description": "Unofficial PolyWorld theme tool. Click the toolbar icon to change colors, presets, fonts and layout on polyworld.games.",
+  "version": "1.2.0",
+  "description": "Unofficial PolyWorld utility extension. Customize PolyWorld's look and highlight blocked words in red while you type on polyworld.games.",
   "browser_specific_settings": {
     "gecko": {
       "id": "polykit@polyworld.games",
@@ -18,7 +18,7 @@
   ],
   "action": {
     "default_popup": "popup/popup.html",
-    "default_title": "PolyKit — customize PolyWorld",
+    "default_title": "PolyKit",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",
@@ -42,7 +42,9 @@
       "js": [
         "shared/presets.js",
         "shared/theme.js",
-        "content/content.js"
+        "shared/profanity.js",
+        "content/content.js",
+        "content/profanity-filter.js"
       ],
       "run_at": "document_start",
       "all_frames": false
