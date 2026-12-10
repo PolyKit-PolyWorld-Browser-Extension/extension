@@ -86,38 +86,69 @@
   }
 
   function buildClassicRail() {
-    var rail = document.createElement('aside');
-    rail.id = 'pk-classic-rail';
-    rail.className = 'pk-classic-rail';
-    rail.setAttribute('aria-label', 'PolyWorld sidebar');
-    rail.innerHTML = `
-      <section class="pk-rail-section">
-        <h2>Balance</h2>
-        <div class="pk-rail-balance" data-pk-rail-balance></div>
-      </section>
-      <section class="pk-rail-section">
-        <h2>Currency</h2>
-        <a class="pk-rail-link" href="/buy-bricks/">Buy Bricks <span aria-hidden="true">+</span></a>
-        <a class="pk-rail-link" href="/buy-bux/">Buy Bux <span aria-hidden="true">+</span></a>
-        <a class="pk-rail-link" href="/exchange/">Exchange <span aria-hidden="true">&rsaquo;</span></a>
-        <a class="pk-rail-link" href="/trading/">Trade Limiteds <span aria-hidden="true">&rsaquo;</span></a>
-      </section>
-      <section class="pk-rail-section">
-        <h2>Game of the Week</h2>
-        <a class="pk-rail-card" href="/gotw/">
-          <strong>Vote for next week</strong>
-          <span class="pk-rail-note">Help pick the next GOTW winner.</span>
-        </a>
-      </section>
-      <section class="pk-rail-section">
-        <h2>Vote</h2>
-        <a class="pk-rail-link" href="/gotw/">Vote in this week&rsquo;s poll <span aria-hidden="true">&rsaquo;</span></a>
-      </section>
-      <section class="pk-rail-section">
-        <h2>Chat</h2>
-        <button class="pk-rail-link" type="button" data-pk-chat>Open chat <span aria-hidden="true">&rsaquo;</span></button>
-      </section>
-    `;
+    function el(tag, attrs, children) {
+      var node = document.createElement(tag);
+      if (attrs) {
+        Object.keys(attrs).forEach(function (k) {
+          if (k === 'className') node.className = attrs[k];
+          else if (k === 'text') node.textContent = attrs[k];
+          else node.setAttribute(k, attrs[k]);
+        });
+      }
+      (children || []).forEach(function (child) {
+        node.appendChild(typeof child === 'string' ? document.createTextNode(child) : child);
+      });
+      return node;
+    }
+
+    var rail = el('aside', { id: 'pk-classic-rail', className: 'pk-classic-rail', 'aria-label': 'PolyWorld sidebar' });
+
+    var balance = el('section', { className: 'pk-rail-section' }, [
+      el('h2', { text: 'Balance' }),
+      el('div', { className: 'pk-rail-balance', 'data-pk-rail-balance': '' })
+    ]);
+
+    function railLink(href, label, arrow) {
+      return el('a', { className: 'pk-rail-link', href: href }, [
+        label + ' ',
+        el('span', { 'aria-hidden': 'true', text: arrow })
+      ]);
+    }
+
+    var currency = el('section', { className: 'pk-rail-section' }, [
+      el('h2', { text: 'Currency' }),
+      railLink('/buy-bricks/', 'Buy Bricks', '+'),
+      railLink('/buy-bux/', 'Buy Bux', '+'),
+      railLink('/exchange/', 'Exchange', '\u203A'),
+      railLink('/trading/', 'Trade Limiteds', '\u203A')
+    ]);
+
+    var gotw = el('section', { className: 'pk-rail-section' }, [
+      el('h2', { text: 'Game of the Week' }),
+      el('a', { className: 'pk-rail-card', href: '/gotw/' }, [
+        el('strong', { text: 'Vote for next week' }),
+        el('span', { className: 'pk-rail-note', text: 'Help pick the next GOTW winner.' })
+      ])
+    ]);
+
+    var vote = el('section', { className: 'pk-rail-section' }, [
+      el('h2', { text: 'Vote' }),
+      railLink('/gotw/', 'Vote in this week\u2019s poll', '\u203A')
+    ]);
+
+    var chat = el('section', { className: 'pk-rail-section' }, [
+      el('h2', { text: 'Chat' }),
+      el('button', { className: 'pk-rail-link', type: 'button', 'data-pk-chat': '' }, [
+        'Open chat ',
+        el('span', { 'aria-hidden': 'true', text: '\u203A' })
+      ])
+    ]);
+
+    rail.appendChild(balance);
+    rail.appendChild(currency);
+    rail.appendChild(gotw);
+    rail.appendChild(vote);
+    rail.appendChild(chat);
     return rail;
   }
 
@@ -126,12 +157,16 @@
     if (slot) {
       var source = document.querySelector('.home-hero-currency') || document.querySelector('.pw-balance');
       if (source && source.children.length) {
-        slot.innerHTML = '';
+        while (slot.firstChild) slot.removeChild(slot.firstChild);
         Array.prototype.forEach.call(source.children, function (child) {
           slot.appendChild(child.cloneNode(true));
         });
       } else if (!slot.getAttribute('data-ready')) {
-        slot.innerHTML = '<span class="pk-rail-note">Sign in to see your balances.</span>';
+        while (slot.firstChild) slot.removeChild(slot.firstChild);
+        var note = document.createElement('span');
+        note.className = 'pk-rail-note';
+        note.textContent = 'Sign in to see your balances.';
+        slot.appendChild(note);
         slot.setAttribute('data-ready', '1');
       }
     }

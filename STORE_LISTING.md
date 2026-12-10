@@ -1,105 +1,37 @@
-# PolyKit store submission notes
+PolyKit — unofficial utility tools for polyworld.games
 
-PolyKit is an **unofficial** theme extension for `polyworld.games`. Keep that wording in both stores so the listing is not mistaken for an official PolyWorld product.
+A small toolbox for PolyWorld. It does two things well: it lets you customize how polyworld.games looks, and it flags blocked words as you type so you catch them before you post.
 
-No submission can be guaranteed to be approved, but this package follows the review-friendly setup: minimum permissions, no remote code, no background worker, and a single restricted content script.
+WHAT IT DOES
 
-## Manifest at a glance
+Twenty Six Point Six — an optional classic wide layout for PolyWorld. It brings back a wider, fixed-sidebar layout with a classic rail (balance/currency/quick links) while still working with any appearance mode and your color/radius settings.
 
-- Version: `1.0.0`
-- Name: `PolyKit`
-- Firefox ID: `polykit@polyworld.games` (do not change after the first AMO release)
-- Firefox minimum version: `140.0` (needed for the data-collection declaration)
-- Firefox data collection: `browser_specific_settings.gecko.data_collection_permissions.required = ["none"]`
-- Permissions: `storage` only
-- Host access: `polyworld.games` and its subdomains, via `content_scripts.matches`
-- Popup: `action.default_popup` → `popup/popup.html`
-- No `activeTab`, `tabs`, `homepage_url`, background script, external requests or `eval`
+Blocked word highlighting — as you type into a text field, any word/phrase on the bundled pw-profanity-words list gets highlighted in red right where you're typing. You see the problem before you hit send. This is on by default and can be turned off in the popup.
 
-## Name and summary
+Themes — set accent, background, panel, and text colors for the site, or pick a built-in preset. Switch appearance (match site / light / dark / auto), swap fonts, adjust text size and corner radius, and use compact navigation or reduced seasonal effects. An optional custom CSS box is available for advanced tweaks.
 
-Name:
+Everything applies live. Open the popup, tweak, done — no reload, no digging through settings.
 
-```text
-PolyKit — PolyWorld Theme Customizer
-```
+HOW IT WORKS
 
-Firefox summary / Chrome short description (under both stores' limits):
+PolyKit only touches polyworld.games. Everything runs locally in your browser: your settings are stored on your own machine and applied to the page as CSS. Nothing is uploaded, and no data about you, your account, your bricks, your bux, or your browsing is collected or transmitted.
 
-```text
-Unofficial PolyWorld theme tool. Click the toolbar icon to change colors, presets, fonts and layout on polyworld.games.
-```
+PERMISSIONS
 
-## Full description (paste into both stores)
+Access to polyworld.games — required to apply themes/utilities on the site. Nothing else is touched.
 
-```text
-PolyKit lets you retheme polyworld.games from a button in your browser toolbar. Pick one of ten ready-made themes, then adjust accent, background, panel and text colors, fonts, text size, corner radius, compact navigation and seasonal effects. An optional Twenty Six Point Six classic wide layout works with light, dark, match-site or auto appearance and respects your colors and corner radius. An optional custom CSS box is available for advanced tweaks.
+Storage — required to remember your settings between visits. Stored locally only.
 
-PolyKit is an unofficial, independent project and is not affiliated with or endorsed by PolyWorld.
+No tabs, no history, no cookies, no all-urls access, no network requests.
 
-Changes are saved in your browser and applied to open PolyWorld tabs immediately. PolyKit has no background process, sends no data anywhere, and does not collect analytics.
+PRIVACY
 
-Permissions:
-- Storage: saves your theme settings locally.
-- Access to polyworld.games: injects the theme styles only on that site.
+No analytics, no tracking, no accounts, no servers. The extension makes no outbound requests at all.
 
-To use it, open polyworld.games and click the PolyKit toolbar icon. Choose "Match site" to keep PolyWorld's own light/dark toggle, or choose Light, Dark or Auto to let PolyKit control it.
-```
+NOT AFFILIATED
 
-## Permission justifications
+This is an unofficial, community-made tool. It is not made by, endorsed by, or affiliated with PolyWorld or its developers. PolyWorld's own team can change their site at any time, and a change may break a feature until PolyKit is updated.
 
-| Permission | Why it is needed |
-| --- | --- |
-| `storage` | Persist the selected preset, colors, fonts and layout options in the browser. |
-| `*://polyworld.games/*`, `*://*.polyworld.games/*` | Inject and update the theme CSS on the site the extension is meant to restyle. Nothing runs on other sites. |
+FEEDBACK
 
-There is intentionally no `tabs` or `activeTab` permission. The popup writes settings to storage; the content script already listens for storage changes and updates open tabs.
-
-## Privacy / data declarations
-
-- Data collection: **None** (`required: ["none"]` in the Firefox manifest)
-- Data transmission: **None**
-- Remote code: **No**
-- Analytics or telemetry: **No**
-- Custom CSS: entered by the user, stored locally, and injected only into PolyWorld pages as CSS. It is not JavaScript and is not fetched from a remote source.
-- Source code: available as plain, readable JavaScript in the submitted package; answer AMO's "minified/obfuscated source" question **No**.
-- License: MIT (`LICENSE`).
-
-## Screenshots
-
-- Chrome Web Store: at least one 1280×800 or 640×400 PNG showing the popup open over a themed PolyWorld page.
-- Firefox AMO: at least one screenshot; 1280×720 PNG is a safe choice. Show the toolbar popup and the themed site in the same image if possible.
-
-Do not include browser chrome that hides the extension icon; reviewers need to see that customization starts from the toolbar button.
-
-## Build
-
-```bash
-npx web-ext build --source-dir . --artifacts-dir web-ext-artifacts --overwrite-dest
-```
-
-Upload `web-ext-artifacts/polykit-1.0.0.zip`.
-
-## Optional: CRX for direct distribution
-
-Chrome Web Store submissions use the ZIP above. If you also want a self-hosted `.crx`:
-
-```bash
-TMP="$(mktemp -d)"
-unzip -q web-ext-artifacts/polykit-1.0.0.zip -d "$TMP/extension"
-"/Applications/Google Chrome Canary.app/Contents/MacOS/Google Chrome Canary" \
-  --pack-extension="$TMP/extension" \
-  --pack-extension-key=keys/polykit.pem \
-  --user-data-dir="$TMP/profile" \
-  --no-first-run --no-default-browser-check
-mv "$TMP/extension.crx" web-ext-artifacts/polykit-1.0.0.crx
-```
-
-Keep `keys/polykit.pem` safe and never commit it. The CRX extension ID is derived from that key; losing it means future CRX updates would get a different ID. Both `keys/` and `*.crx` are git-ignored.
-
-## Submit
-
-1. Firefox AMO: https://addons.mozilla.org/developers/addon/submit/ — choose "Submit a new add-on", upload the ZIP, then complete listing, category, license and privacy answers above.
-2. Chrome Web Store: https://chrome.google.com/webstore/devconsole — upload the same ZIP, paste the listing text, attach screenshots, and answer the permission and data-use prompts using the declarations above.
-
-Keep the Firefox ID stable for future updates. Chrome updates are keyed by the Web Store item, not by the gecko ID.
+If a theme breaks, or a site update breaks the extension, report it on GitHub Issues (PolyKit-PolyWorld-Browser-Extension/extension) and it'll get fixed.

@@ -77,30 +77,40 @@
     return null;
   }
 
-  function escapeHtml(s) {
-    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  }
-
-  function highlightHtml(text) {
+  function renderHighlights(container, text, isTextarea) {
+    while (container.firstChild) container.removeChild(container.firstChild);
     var rx = buildRegex();
-    if (!rx || !text) return escapeHtml(text);
+    var value = text || '';
+    if (!rx || !value) {
+      container.appendChild(document.createTextNode(value));
+      if (isTextarea && value.slice(-1) === '\n') {
+        container.appendChild(document.createElement('br'));
+        container.appendChild(document.createTextNode('\u00A0'));
+      }
+      return;
+    }
     rx.lastIndex = 0;
-    var out = '';
     var last = 0;
     var m;
-    while ((m = rx.exec(text)) !== null) {
+    while ((m = rx.exec(value)) !== null) {
       var lead = m[1] || '';
       var match = m[2] || '';
       var start = m.index + lead.length;
       var end = start + match.length;
       if (start < last) { rx.lastIndex = last; continue; }
-      out += escapeHtml(text.slice(last, start));
-      out += '<span class="pw-pf-hit">' + escapeHtml(text.slice(start, end)) + '</span>';
+      if (start > last) container.appendChild(document.createTextNode(value.slice(last, start)));
+      var mark = document.createElement('span');
+      mark.className = 'pw-pf-hit';
+      mark.textContent = value.slice(start, end);
+      container.appendChild(mark);
       last = end;
       if (rx.lastIndex < end) rx.lastIndex = end;
     }
-    out += escapeHtml(text.slice(last));
-    return out;
+    if (last < value.length) container.appendChild(document.createTextNode(value.slice(last)));
+    if (isTextarea && value.slice(-1) === '\n') {
+      container.appendChild(document.createElement('br'));
+      container.appendChild(document.createTextNode('\u00A0'));
+    }
   }
 
   function ensureOverlay() {
@@ -172,16 +182,9 @@
     copyTextStyles(field, overlay, overlayInner);
 
     var value = field.value || '';
-    // For single-line inputs, mirror a trailing space so end highlight width is stable
-    var html = highlightHtml(value);
-    if (field.tagName !== 'TEXTAREA') {
-      // preserve spaces
-      html = html.replace(/\n/g, ' ');
-    } else {
-      // trailing newline behavior to match textarea
-      if (value.slice(-1) === '\n') html += '<br>&nbsp;';
-    }
-    overlayInner.innerHTML = html;
+    // For single-line inputs, normalize newlines to spaces for mirroring
+    var renderValue = field.tagName !== 'TEXTAREA' ? value.replace(/\n/g, ' ') : value;
+    renderHighlights(overlayInner, renderValue, field.tagName === 'TEXTAREA');
     overlayInner.style.transform = 'translate(' + (-field.scrollLeft) + 'px,' + (-field.scrollTop) + 'px)';
     overlayInner.style.width = '100%';
     overlayInner.style.height = 'auto';

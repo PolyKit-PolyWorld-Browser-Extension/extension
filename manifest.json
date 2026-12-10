@@ -3,7 +3,7 @@
   "name": "PolyKit",
   "short_name": "PolyKit",
   "version": "1.2.0",
-  "description": "Unofficial PolyWorld utility extension. Customize PolyWorld's look and highlight blocked words in red while you type on polyworld.games.",
+  "description": "PolyKit — unofficial utility tools for polyworld.games",
   "browser_specific_settings": {
     "gecko": {
       "id": "polykit@polyworld.games",
