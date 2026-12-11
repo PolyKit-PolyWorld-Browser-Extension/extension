@@ -2,7 +2,7 @@
   'use strict';
 
   var PolyKit = globalThis.PolyKit;
-  var FILTER_API_URL = 'https://polyworld.games';
+  var FILTER_API_URL = 'https://polyworld.games/api/filter.php'; //bruh
   var DEBOUNCE_MS = 220;
   var MAX_CACHE_SIZE = 250;
 
