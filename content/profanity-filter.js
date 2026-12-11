@@ -2,38 +2,118 @@
   'use strict';
 
   var PolyKit = globalThis.PolyKit;
-  if (!PolyKit || !Array.isArray(PolyKit.PROFANITY_EN) || !PolyKit.PROFANITY_EN.length) return;
+  var FILTER_API_URL = 'https://polyworld.games';
+  var DEBOUNCE_MS = 220;
+  var MAX_CACHE_SIZE = 250;
 
-  var WORDS = PolyKit.PROFANITY_EN;
-  var re = null;
   var overlay = null;
   var overlayInner = null;
   var activeField = null;
   var activeKind = null; // 'field' | 'editable'
   var raf = 0;
+  var debounceTimer = 0;
+  var requestSeq = 0;
   var styleEl = null;
   var highlightSupported = typeof globalThis.Highlight === 'function' && !!globalThis.CSS && !!CSS.highlights;
-  var textHighlight = null;
   var HIGHLIGHT_NAME = 'pw-profanity';
   var enabled = true;
   var ext = globalThis.chrome || globalThis.browser;
   var SETTINGS_KEY = (PolyKit && PolyKit.SETTINGS_KEY) || 'polykit.settings.v1';
 
-  function escapeRegex(s) {
-    return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // Cache for filter
+  var filterCache = new Map();
+  var inFlight = new Map();
+
+  function setCache(key, val) {
+    if (filterCache.size >= MAX_CACHE_SIZE) {
+      var oldest = filterCache.keys().next().value;
+      filterCache.delete(oldest);
+    }
+    filterCache.set(key, val);
   }
 
-  function buildRegex() {
-    if (re) return re;
-    var parts = [];
-    for (var i = 0; i < WORDS.length; i++) {
-      var w = WORDS[i];
-      if (w) parts.push(escapeRegex(w));
+  function fetchFiltered(text) {
+    if (!text || !text.trim()) return Promise.resolve(text);
+    if (filterCache.has(text)) return Promise.resolve(filterCache.get(text));
+    if (inFlight.has(text)) return inFlight.get(text);
+
+    var url = FILTER_API_URL + '?text=' + encodeURIComponent(text);
+    var req = fetch(url, {
+      method: 'GET',
+      credentials: 'include'
+    })
+      .then(function (res) {
+        if (!res.ok) throw new Error('Filter API HTTP ' + res.status);
+        return res.text();
+      })
+      .then(function (filtered) {
+        setCache(text, filtered);
+        inFlight.delete(text);
+        return filtered;
+      })
+      .catch(function () {
+        inFlight.delete(text);
+        return text;
+      });
+
+    inFlight.set(text, req);
+    return req;
+  }
+
+  function findFilteredSpans(original, filtered) {
+    var spans = [];
+    if (!original || !filtered || original === filtered) return spans;
+
+    
+    if (original.length === filtered.length) {
+      var inSpan = false;
+      var spanStart = 0;
+      for (var i = 0; i < original.length; i++) {
+        var isMasked = filtered[i] === '#' && original[i] !== '#';
+        if (isMasked && !inSpan) {
+          inSpan = true;
+          spanStart = i;
+        } else if (!isMasked && inSpan) {
+          spans.push([spanStart, i]);
+          inSpan = false;
+        }
+      }
+      if (inSpan) spans.push([spanStart, original.length]);
+      return spans;
     }
-    if (!parts.length) return null;
-    // Boundary: not preceded/followed by a letter or digit (unicode-friendly enough for this list)
-    re = new RegExp('(^|[^0-9A-Za-z_])(' + parts.join('|') + ')(?=[^0-9A-Za-z_]|$)', 'gi');
-    return re;
+
+    // If the site did trimming or smth
+    var oi = 0;
+    var fi = 0;
+    while (oi < original.length && fi < filtered.length) {
+      if (original[oi] === filtered[fi]) {
+        oi++;
+        fi++;
+        continue;
+      }
+
+      if (filtered[fi] === '#') {
+        var start = oi;
+        while (fi < filtered.length && filtered[fi] === '#') {
+          fi++;
+        }
+        if (fi >= filtered.length) {
+          oi = original.length;
+        } else {
+          var nextSync = original.indexOf(filtered[fi], oi);
+          oi = nextSync === -1 ? original.length : nextSync;
+        }
+        if (oi > start) {
+          spans.push([start, oi]);
+          continue;
+        }
+      }
+
+      oi++;
+      fi++;
+    }
+
+    return spans;
   }
 
   function ensureStyle() {
@@ -55,12 +135,6 @@
     return ['text', 'search', 'email', 'url', 'tel', 'number', ''].indexOf(type) > -1 && !el.disabled && !el.readOnly;
   }
 
-  function isEditable(el) {
-    if (!el || el.nodeType !== 1) return false;
-    if (el.isContentEditable) return true;
-    return false;
-  }
-
   function getEditableRoot(el) {
     if (!el) return null;
     if (el.nodeType === 3) el = el.parentNode;
@@ -77,11 +151,12 @@
     return null;
   }
 
-  function renderHighlights(container, text, isTextarea) {
+  function renderHighlights(container, text, filteredText, isTextarea) {
     while (container.firstChild) container.removeChild(container.firstChild);
-    var rx = buildRegex();
     var value = text || '';
-    if (!rx || !value) {
+    var spans = findFilteredSpans(value, filteredText);
+
+    if (!spans.length) {
       container.appendChild(document.createTextNode(value));
       if (isTextarea && value.slice(-1) === '\n') {
         container.appendChild(document.createElement('br'));
@@ -89,24 +164,24 @@
       }
       return;
     }
-    rx.lastIndex = 0;
+
     var last = 0;
-    var m;
-    while ((m = rx.exec(value)) !== null) {
-      var lead = m[1] || '';
-      var match = m[2] || '';
-      var start = m.index + lead.length;
-      var end = start + match.length;
-      if (start < last) { rx.lastIndex = last; continue; }
-      if (start > last) container.appendChild(document.createTextNode(value.slice(last, start)));
+    for (var i = 0; i < spans.length; i++) {
+      var start = spans[i][0];
+      var end = spans[i][1];
+      if (start > last) {
+        container.appendChild(document.createTextNode(value.slice(last, start)));
+      }
       var mark = document.createElement('span');
       mark.className = 'pw-pf-hit';
       mark.textContent = value.slice(start, end);
       container.appendChild(mark);
       last = end;
-      if (rx.lastIndex < end) rx.lastIndex = end;
     }
-    if (last < value.length) container.appendChild(document.createTextNode(value.slice(last)));
+
+    if (last < value.length) {
+      container.appendChild(document.createTextNode(value.slice(last)));
+    }
     if (isTextarea && value.slice(-1) === '\n') {
       container.appendChild(document.createElement('br'));
       container.appendChild(document.createTextNode('\u00A0'));
@@ -168,27 +243,31 @@
     inner.style.wordWrap = cs.wordWrap;
   }
 
-  function syncFieldOverlay(field) {
-    if (!field || !field.isConnected) { hideOverlay(); return; }
+  function positionOverlay(field) {
+    if (!field || !field.isConnected) { hideOverlay(); return false; }
     ensureStyle();
     ensureOverlay();
     var rect = field.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) { hideOverlay(); return; }
+    if (rect.width <= 0 || rect.height <= 0) { hideOverlay(); return false; }
     overlay.style.display = 'block';
     overlay.style.left = rect.left + 'px';
     overlay.style.top = rect.top + 'px';
     overlay.style.width = rect.width + 'px';
     overlay.style.height = rect.height + 'px';
     copyTextStyles(field, overlay, overlayInner);
-
-    var value = field.value || '';
-    // For single-line inputs, normalize newlines to spaces for mirroring
-    var renderValue = field.tagName !== 'TEXTAREA' ? value.replace(/\n/g, ' ') : value;
-    renderHighlights(overlayInner, renderValue, field.tagName === 'TEXTAREA');
     overlayInner.style.transform = 'translate(' + (-field.scrollLeft) + 'px,' + (-field.scrollTop) + 'px)';
     overlayInner.style.width = '100%';
     overlayInner.style.height = 'auto';
     overlayInner.style.minHeight = '100%';
+    return true;
+  }
+
+  function syncFieldOverlay(field, filteredText) {
+    if (!positionOverlay(field)) return;
+    var value = field.value || '';
+    var renderValue = field.tagName !== 'TEXTAREA' ? value.replace(/\n/g, ' ') : value;
+    var renderFiltered = field.tagName !== 'TEXTAREA' ? (filteredText || '').replace(/\n/g, ' ') : (filteredText || '');
+    renderHighlights(overlayInner, renderValue, renderFiltered, field.tagName === 'TEXTAREA');
   }
 
   function clearEditableHighlights() {
@@ -206,35 +285,8 @@
     return nodes;
   }
 
-  function syncEditableHighlightsSafe(root) {
-    // Some engines support new Highlight(...ranges)
-    if (!highlightSupported || !root || !root.isConnected) { clearEditableHighlights(); return; }
-    ensureStyle();
-    var rx = buildRegex();
-    if (!rx) { clearEditableHighlights(); return; }
-    var nodes = collectTextNodes(root);
-    var ranges = [];
-    for (var i = 0; i < nodes.length; i++) {
-      var node = nodes[i];
-      var text = node.nodeValue || '';
-      if (!text) continue;
-      rx.lastIndex = 0;
-      var m;
-      while ((m = rx.exec(text)) !== null) {
-        var lead = m[1] || '';
-        var match = m[2] || '';
-        var start = m.index + lead.length;
-        var end = start + match.length;
-        if (end <= start) { rx.lastIndex = m.index + 1; continue; }
-        try {
-          var range = new Range();
-          range.setStart(node, start);
-          range.setEnd(node, end);
-          ranges.push(range);
-        } catch (e) {}
-        if (rx.lastIndex < end) rx.lastIndex = end;
-      }
-    }
+  function applyEditableRanges(ranges) {
+    if (!highlightSupported) return;
     try {
       if (!ranges.length) {
         CSS.highlights.delete(HIGHLIGHT_NAME);
@@ -244,55 +296,144 @@
       for (var j = 1; j < ranges.length; j++) h.add(ranges[j]);
       CSS.highlights.set(HIGHLIGHT_NAME, h);
     } catch (e) {
-      try {
-        // constructor form: new Highlight(range1, range2, ...)
-        var h2 = Object.create(Highlight.prototype);
-        // last resort
-        CSS.highlights.delete(HIGHLIGHT_NAME);
-      } catch (e2) {
-        clearEditableHighlights();
-      }
+      clearEditableHighlights();
     }
   }
 
-  function scheduleSync() {
-    if (!enabled) return;
-    if (raf) return;
-    raf = globalThis.requestAnimationFrame ? requestAnimationFrame(syncNow) : setTimeout(syncNow, 16);
+  function syncEditableHighlightsSafe(root, seq) {
+    if (!highlightSupported || !root || !root.isConnected) {
+      clearEditableHighlights();
+      return;
+    }
+    ensureStyle();
+    var nodes = collectTextNodes(root);
+    var tasks = [];
+
+    for (var i = 0; i < nodes.length; i++) {
+      (function (node) {
+        var text = node.nodeValue || '';
+        if (!text || !text.trim()) return;
+        tasks.push(
+          fetchFiltered(text).then(function (filtered) {
+            return { node: node, text: text, filtered: filtered };
+          })
+        );
+      })(nodes[i]);
+    }
+
+    if (!tasks.length) {
+      clearEditableHighlights();
+      return;
+    }
+
+    Promise.all(tasks).then(function (results) {
+      if (seq !== requestSeq || !enabled || activeField !== root || activeKind !== 'editable') return;
+      var ranges = [];
+      for (var i = 0; i < results.length; i++) {
+        var item = results[i];
+        if (!item.node.isConnected || item.node.nodeValue !== item.text) continue;
+        var spans = findFilteredSpans(item.text, item.filtered);
+        for (var s = 0; s < spans.length; s++) {
+          try {
+            var range = new Range();
+            range.setStart(item.node, spans[s][0]);
+            range.setEnd(item.node, spans[s][1]);
+            ranges.push(range);
+          } catch (e) {}
+        }
+      }
+      applyEditableRanges(ranges);
+    });
   }
 
-  function syncNow() {
+  function scheduleSync(immediate) {
+    if (!enabled) return;
+    if (raf) {
+      if (globalThis.cancelAnimationFrame) cancelAnimationFrame(raf);
+      else clearTimeout(raf);
+      raf = 0;
+    }
+    if (immediate) {
+      syncNow(false);
+      return;
+    }
+    raf = globalThis.requestAnimationFrame
+      ? requestAnimationFrame(function () { syncNow(false); })
+      : setTimeout(function () { syncNow(false); }, 16);
+  }
+
+  function scheduleDebouncedFetch() {
+    if (!enabled) return;
+    if (debounceTimer) clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(function () {
+      debounceTimer = 0;
+      syncNow(true);
+    }, DEBOUNCE_MS);
+  }
+
+  function syncNow(allowFetch) {
     raf = 0;
     if (!enabled || !activeField) {
       hideOverlay();
       clearEditableHighlights();
       return;
     }
-    if (activeKind === 'field') {
+
+    var target = activeField;
+    var kind = activeKind;
+
+    if (kind === 'field') {
       clearEditableHighlights();
-      syncFieldOverlay(activeField);
-    } else if (activeKind === 'editable') {
+      var value = target.value || '';
+
+      if (!value || !value.trim()) {
+        syncFieldOverlay(target, value);
+        return;
+      }
+      if (filterCache.has(value)) {
+        syncFieldOverlay(target, filterCache.get(value));
+        return;
+      }
+
+      positionOverlay(target);
+
+      if (!allowFetch) return;
+      var seq = ++requestSeq;
+      fetchFiltered(value).then(function (filtered) {
+        if (seq !== requestSeq || !enabled || activeField !== target || activeKind !== 'field') return;
+        syncFieldOverlay(target, filtered);
+      });
+    } else if (kind === 'editable') {
       hideOverlay();
-      syncEditableHighlightsSafe(activeField);
+      if (!allowFetch) return;
+      var editSeq = ++requestSeq;
+      syncEditableHighlightsSafe(target, editSeq);
     }
   }
 
   function detach() {
+    if (debounceTimer) {
+      clearTimeout(debounceTimer);
+      debounceTimer = 0;
+    }
+    requestSeq++;
     activeField = null;
     activeKind = null;
     hideOverlay();
     clearEditableHighlights();
   }
 
-  function attachField(field, kind) {
+  function attachField(field, kind, shouldFetch) {
     ensureStyle();
-    if (activeField === field && activeKind === kind) {
-      scheduleSync();
-      return;
-    }
+    var isNewField = activeField !== field || activeKind !== kind;
     activeField = field;
     activeKind = kind;
-    scheduleSync();
+    if (isNewField || shouldFetch) {
+      scheduleSync(true);
+      scheduleDebouncedFetch();
+    } else {
+      scheduleSync(false);
+    }
   }
 
   function resolveTarget(target) {
@@ -309,52 +450,43 @@
     if (!enabled) return;
     var t = resolveTarget(e.target);
     if (!t) return;
-    attachField(t.el, t.kind);
+    attachField(t.el, t.kind, true);
   }
 
   function handleInput(e) {
     if (!enabled) return;
     var t = resolveTarget(e.target);
     if (!t) {
-      // maybe typing happened inside active contenteditable
       if (activeKind === 'editable' && activeField && activeField.contains(e.target)) {
-        scheduleSync();
+        scheduleDebouncedFetch();
       }
       return;
     }
-    attachField(t.el, t.kind);
+    attachField(t.el, t.kind, false);
+    scheduleDebouncedFetch();
   }
 
   function handleScroll(e) {
     if (!enabled || !activeField) return;
     if (activeKind === 'field') {
       if (e.target === activeField || e.target === document || e.target === window || (e.target && e.target.contains && e.target.contains(activeField))) {
-        scheduleSync();
+        scheduleSync(false);
       }
-    } else if (activeKind === 'editable') {
-      scheduleSync();
     }
   }
 
   function handleBlur(e) {
-    // keep highlight if focus moved to another tracked field; focusin will handle
     var next = e.relatedTarget;
     if (next) {
       var t = resolveTarget(next);
       if (t) return;
     }
-    // small delay so click/focus transitions settle
     setTimeout(function () {
       var ae = document.activeElement;
       var t = resolveTarget(ae);
-      if (t) attachField(t.el, t.kind);
+      if (t) attachField(t.el, t.kind, true);
       else detach();
     }, 10);
-  }
-
-  function handleSelectionChange() {
-    if (!enabled) return;
-    if (activeKind === 'editable') scheduleSync();
   }
 
   function applyEnabled(next) {
@@ -364,7 +496,7 @@
       return;
     }
     var t = resolveTarget(document.activeElement);
-    if (t) attachField(t.el, t.kind);
+    if (t) attachField(t.el, t.kind, true);
   }
 
   function loadSetting() {
@@ -398,15 +530,13 @@
     document.addEventListener('compositionend', handleInput, true);
     document.addEventListener('scroll', handleScroll, true);
     document.addEventListener('blur', handleBlur, true);
-    window.addEventListener('resize', function(){ if (enabled) scheduleSync(); }, true);
-    document.addEventListener('selectionchange', handleSelectionChange, true);
+    window.addEventListener('resize', function () { if (enabled) scheduleSync(false); }, true);
 
     loadSetting();
     listenSetting();
 
-    // If something is already focused
     var t = resolveTarget(document.activeElement);
-    if (t && enabled) attachField(t.el, t.kind);
+    if (t && enabled) attachField(t.el, t.kind, true);
   }
 
   if (document.readyState === 'loading') {
