@@ -7,3 +7,5 @@
 *.pem
 web-ext-artifacts/
 keys/
+
+web_ext_artifacts/
