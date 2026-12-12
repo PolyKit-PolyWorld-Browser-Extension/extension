@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "PolyKit",
   "short_name": "PolyKit",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "PolyKit — unofficial utility tools for polyworld.games",
   "browser_specific_settings": {
     "gecko": {
@@ -42,7 +42,6 @@
       "js": [
         "shared/presets.js",
         "shared/theme.js",
-        "shared/profanity.js",
         "content/content.js",
         "content/profanity-filter.js"
       ],
