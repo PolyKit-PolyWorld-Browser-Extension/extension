@@ -6,7 +6,7 @@ PolyKit is an unofficial, independent project and is not affiliated with or endo
 
 ## What it does
 
-- Highlights words/phrases from the [pw-profanity-words](https://github.com/PolyKit-PolyWorld-Browser-Extension/pw-profanity-words) list in red while you type on `polyworld.games` (opt-out toggle in the popup).
+- Highlights words/phrases from the PolyWorld! API list in red while you type on `polyworld.games` (opt-out toggle in the popup).
 - 10 ready-made themes: PolyWorld, Midnight, Sunset, Ocean, Lavender, Cherry, Mint, Gold, Mono and Cyberpunk.
 - Light, dark, match-the-site, or follow your system appearance — plus an optional **Twenty Six Point Six** classic wide layout that works with any of them.
 - Accent, background, panel and text colors.
