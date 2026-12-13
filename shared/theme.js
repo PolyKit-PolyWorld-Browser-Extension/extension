@@ -4,26 +4,6 @@
   var PolyKit = (root.PolyKit = root.PolyKit || {});
   var HEX = /^([0-9a-f]{3}|[0-9a-f]{6})$/i;
   var CLASSIC_MODE = 'twenty-six-six';
-  var CLASSIC_DARK_PALETTE = {
-    accent: '#0082ff',
-    secondary: '#9ec7f5',
-    bg: '#12140f',
-    panel: '#1b1e15',
-    ink: '#ecece8',
-    muted: '#a9aaa5',
-    success: '#5fd08a',
-    danger: '#ff5b57'
-  };
-  var CLASSIC_LIGHT_PALETTE = {
-    accent: '#0069d9',
-    secondary: '#2f6fb3',
-    bg: '#f4f3ed',
-    panel: '#fbfaf5',
-    ink: '#171a12',
-    muted: '#5f6358',
-    success: '#1f8f4e',
-    danger: '#c0392b'
-  };
 
   function isValidHex(value) {
     if (value === undefined || value === null) return false;
@@ -110,6 +90,7 @@
     var rawColors = raw.colors && typeof raw.colors === 'object' ? raw.colors : {};
     var modes = ['light', 'dark', 'system', 'site'];
     var fonts = PolyKit.FONTS.map(function (font) { return font.id; });
+    var languages = (PolyKit.LANGUAGES || []).map(function (lang) { return lang.id; });
     var legacyClassic = raw.mode === CLASSIC_MODE;
 
     var colors = {};
@@ -129,6 +110,7 @@
       compact: typeof raw.compact === 'boolean' ? raw.compact : defaults.compact,
       reduceEffects: typeof raw.reduceEffects === 'boolean' ? raw.reduceEffects : defaults.reduceEffects,
       highlightBlockedWords: typeof raw.highlightBlockedWords === 'boolean' ? raw.highlightBlockedWords : defaults.highlightBlockedWords,
+      language: languages.indexOf(raw.language) > -1 ? raw.language : (defaults.language || 'en-US'),
       customCSS: typeof raw.customCSS === 'string' ? raw.customCSS.slice(0, 20000) : ''
     };
   }
@@ -142,9 +124,7 @@
     var preset = PolyKit.getPreset(normalized.preset);
     var classic = normalized.classic;
     var dark = mode === 'dark';
-    var base = classic
-      ? (dark ? CLASSIC_DARK_PALETTE : CLASSIC_LIGHT_PALETTE)
-      : (preset[mode] || preset.light);
+    var base = preset[mode] || preset.light;
     var colors = normalized.colors;
 
     var accent = colors.accent ? normalizeHex(colors.accent, base.accent) : base.accent;

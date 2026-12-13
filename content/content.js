@@ -152,22 +152,81 @@
     return rail;
   }
 
+  var BALANCE_SELECTORS = [
+    '.home-hero-currency',
+    '.pw-balance',
+    '.pw-nav-balance',
+    '.pw-nav-currency',
+    '.pw-nav-currency-menu',
+    '.pw-nav-currency-btn',
+    '[data-pw-balance]',
+    '.balance-amount',
+    '.currency-balance'
+  ];
+
+  function balanceText(node) {
+    return (node && node.textContent ? node.textContent : '').replace(/\s+/g, ' ').trim();
+  }
+
+  function findBalanceNodes() {
+    var nodes = [];
+    var seen = [];
+    function add(node) {
+      if (!node || node.closest('#pk-classic-rail') || seen.indexOf(node) > -1) return;
+      var text = balanceText(node);
+      if (!text) return;
+      if (/^(sign in|log in|login)/i.test(text)) return;
+      seen.push(node);
+      nodes.push(node);
+    }
+
+    // Preferred: the nav currency container (its HTML already carries live balances)
+    var navContainer = document.querySelector('.pw-nav-currency');
+    if (navContainer && navContainer.querySelector('.pw-nav-currency-btn')) {
+      add(navContainer);
+      if (nodes.length) return nodes;
+    }
+
+    // Otherwise use the individual nav currency buttons
+    var navButtons = document.querySelectorAll('.pw-nav-currency-btn');
+    if (navButtons.length) {
+      Array.prototype.forEach.call(navButtons, add);
+      if (nodes.length) return nodes;
+    }
+
+    for (var i = 0; i < BALANCE_SELECTORS.length; i++) {
+      var node = document.querySelector(BALANCE_SELECTORS[i]);
+      if (!node) continue;
+      if (node.children && node.children.length) {
+        Array.prototype.forEach.call(node.children, add);
+      } else {
+        add(node);
+      }
+      if (nodes.length) return nodes;
+    }
+    return nodes;
+  }
+
   function refreshClassicRail(rail) {
     var slot = rail.querySelector('[data-pk-rail-balance]');
     if (slot) {
-      var source = document.querySelector('.home-hero-currency') || document.querySelector('.pw-balance');
-      if (source && source.children.length) {
-        while (slot.firstChild) slot.removeChild(slot.firstChild);
-        Array.prototype.forEach.call(source.children, function (child) {
-          slot.appendChild(child.cloneNode(true));
+      var nodes = findBalanceNodes();
+      if (nodes.length) {
+        var frag = document.createDocumentFragment();
+        nodes.forEach(function (source) {
+          frag.appendChild(source.cloneNode(true));
         });
-      } else if (!slot.getAttribute('data-ready')) {
+        slot.replaceChildren(frag);
+        slot.setAttribute('data-ready', '1');
+        slot.setAttribute('data-has-balance', '1');
+        slot.removeAttribute('data-timed-out');
+      } else if (!slot.getAttribute('data-timed-out')) {
         while (slot.firstChild) slot.removeChild(slot.firstChild);
         var note = document.createElement('span');
         note.className = 'pk-rail-note';
-        note.textContent = 'Sign in to see your balances.';
+        note.textContent = 'Loading balances…';
         slot.appendChild(note);
-        slot.setAttribute('data-ready', '1');
+        slot.setAttribute('data-ready', '0');
       }
     }
 
@@ -184,11 +243,47 @@
         if (widget) widget.scrollIntoView({ behavior: 'smooth', block: 'end' });
       });
     }
+
+    // Retry while the balance hasn't appeared yet (logged-in balance can load async)
+    if (slot && !slot.getAttribute('data-has-balance')) {
+      if (!rail._pkBalanceTimer) {
+        var attempts = 0;
+        rail._pkBalanceTimer = setInterval(function () {
+          var el = document.getElementById('pk-classic-rail');
+          if (!el || !document.body.contains(el) || el !== rail) {
+            clearInterval(rail._pkBalanceTimer);
+            rail._pkBalanceTimer = null;
+            return;
+          }
+          var s = el.querySelector('[data-pk-rail-balance]');
+          if (s && s.getAttribute('data-has-balance')) {
+            clearInterval(rail._pkBalanceTimer);
+            rail._pkBalanceTimer = null;
+            return;
+          }
+          attempts++;
+          refreshClassicRail(el);
+          if (attempts > 40) {
+            clearInterval(rail._pkBalanceTimer);
+            rail._pkBalanceTimer = null;
+            if (s && !s.getAttribute('data-has-balance')) {
+              s.setAttribute('data-ready', '1');
+              s.setAttribute('data-timed-out', '1');
+              while (s.firstChild) s.removeChild(s.firstChild);
+              var n = document.createElement('span');
+              n.className = 'pk-rail-note';
+              n.textContent = 'Sign in to see your balances.';
+              s.appendChild(n);
+            }
+          }
+        }, 1500);
+      }
+    }
   }
 
   function updateClassicRail() {
     var existing = document.getElementById('pk-classic-rail');
-    if (!settings.enabled || !settings.classic || !document.body) {
+    if (!settings.enabled || !settings.classic || isPlayPage() || !document.body) {
       if (existing) existing.remove();
       return;
     }
@@ -199,6 +294,205 @@
     refreshClassicRail(existing);
   }
 
+  function isSettingsPage() {
+    return /^\/settings\/?$/.test(location.pathname);
+  }
+
+  function isPlayPage() {
+    return /\/play\//.test(location.pathname);
+  }
+
+  function injectSettingsEntry() {
+    if (!document.body) return;
+    var existing = document.getElementById('pk-settings-entry');
+    if (!isSettingsPage()) {
+      if (existing) existing.remove();
+      return;
+    }
+    if (existing) return;
+
+    var card = document.createElement('section');
+    card.id = 'pk-settings-entry';
+    card.style.cssText = 'margin:16px 0;padding:0;background:var(--pw-panel,#1b1e22);color:var(--pw-ink,#f2f4f6);border:1px solid var(--pw-line,#31363d);border-radius:var(--pw-radius,8px);overflow:hidden;';
+
+    var head = document.createElement('div');
+    head.style.cssText = 'padding:14px 16px;border-bottom:1px solid var(--pw-line,#31363d);';
+
+    var h = document.createElement('h2');
+    h.textContent = 'PolyKit Settings';
+    h.style.cssText = 'margin:0 0 4px;font:700 18px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--pw-ink,#f2f4f6);';
+
+    var p = document.createElement('p');
+    p.textContent = 'Customize PolyWorld\'s appearance and utilities. Changes sync with the PolyKit popup.';
+    p.style.cssText = 'margin:0;font:13px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--pw-muted,#9aa3ad);';
+
+    head.appendChild(h);
+    head.appendChild(p);
+
+    var frame = document.createElement('iframe');
+    frame.id = 'pk-settings-frame';
+    frame.title = 'PolyKit settings';
+    var src = ext && ext.runtime && ext.runtime.getURL ? ext.runtime.getURL('popup/popup.html') : '';
+    frame.src = src;
+    frame.style.cssText = 'display:block;width:100%;height:720px;border:0;background:var(--pw-bg,#121417);';
+    frame.loading = 'lazy';
+
+    card.appendChild(head);
+    card.appendChild(frame);
+
+    // Prefer placing inside the main settings content area (append so it's visible when scrolling down)
+    var target = document.querySelector('.settings-page, .settings, [data-settings], main .pw-shell, main, .pw-main .pw-shell, .pw-main');
+    if (target) {
+      target.appendChild(card);
+    } else {
+      document.body.appendChild(card);
+    }
+  }
+
+  // --- Site translation (English default) ---
+  var I18N = {
+    es: {
+      'Home': 'Inicio', 'Games': 'Juegos', 'Catalog': 'Catálogo', 'Forum': 'Foro', 'Forums': 'Foros',
+      'Store': 'Tienda', 'Avatar': 'Avatar', 'Profile': 'Perfil', 'Settings': 'Configuración',
+      'Search': 'Buscar', 'Messages': 'Mensajes', 'Notifications': 'Notificaciones', 'Friends': 'Amigos',
+      'Groups': 'Grupos', 'Group': 'Grupo', 'Inventory': 'Inventario', 'Trade': 'Intercambiar',
+      'Trades': 'Intercambios', 'Money': 'Dinero', 'Currency': 'Moneda', 'Balance': 'Saldo',
+      'Buy': 'Comprar', 'Sell': 'Vender', 'Send': 'Enviar', 'Save': 'Guardar', 'Cancel': 'Cancelar',
+      'Close': 'Cerrar', 'Open': 'Abrir', 'Edit': 'Editar', 'Delete': 'Eliminar', 'Create': 'Crear',
+      'Join': 'Unirse', 'Leave': 'Salir', 'Play': 'Jugar', 'Stop': 'Detener', 'Continue': 'Continuar',
+      'Back': 'Atrás', 'Next': 'Siguiente', 'Previous': 'Anterior', 'Submit': 'Enviar',
+      'Log In': 'Iniciar sesión', 'Log Out': 'Cerrar sesión', 'Sign In': 'Iniciar sesión', 'Sign Up': 'Registrarse',
+      'Username': 'Nombre de usuario', 'Password': 'Contraseña', 'Email': 'Correo electrónico',
+      'Description': 'Descripción', 'About': 'Acerca de', 'Help': 'Ayuda', 'Rules': 'Reglas',
+      'Report': 'Reportar', 'Share': 'Compartir', 'Reply': 'Responder', 'Posts': 'Publicaciones',
+      'Post': 'Publicación', 'Comments': 'Comentarios', 'Comment': 'Comentario', 'View': 'Ver',
+      'Views': 'Vistas', 'Members': 'Miembros', 'Online': 'En línea', 'Offline': 'Desconectado',
+      'Playing': 'Jugando', 'Developing': 'Desarrollando', 'Loading...': 'Cargando...',
+      'Loading…': 'Cargando…', 'More': 'Más', 'Less': 'Menos', 'All': 'Todo', 'None': 'Ninguno',
+      'Yes': 'Sí', 'No': 'No', 'On': 'Activado', 'Off': 'Desactivado', 'Enabled': 'Activado', 'Disabled': 'Desactivado',
+      'Language': 'Idioma', 'Theme': 'Tema', 'Themes': 'Temas', 'Appearance': 'Apariencia',
+      'Chat': 'Chat', 'Vote': 'Votar', 'Search': 'Buscar'
+    },
+    de: {
+      'Home': 'Startseite', 'Games': 'Spiele', 'Catalog': 'Katalog', 'Forum': 'Forum', 'Forums': 'Foren',
+      'Store': 'Shop', 'Avatar': 'Avatar', 'Profile': 'Profil', 'Settings': 'Einstellungen',
+      'Search': 'Suchen', 'Messages': 'Nachrichten', 'Notifications': 'Benachrichtigungen', 'Friends': 'Freunde',
+      'Groups': 'Gruppen', 'Group': 'Gruppe', 'Inventory': 'Inventar', 'Trade': 'Handel',
+      'Trades': 'Handel', 'Money': 'Geld', 'Currency': 'Währung', 'Balance': 'Guthaben',
+      'Buy': 'Kaufen', 'Sell': 'Verkaufen', 'Send': 'Senden', 'Save': 'Speichern', 'Cancel': 'Abbrechen',
+      'Close': 'Schließen', 'Open': 'Öffnen', 'Edit': 'Bearbeiten', 'Delete': 'Löschen', 'Create': 'Erstellen',
+      'Join': 'Beitreten', 'Leave': 'Verlassen', 'Play': 'Spielen', 'Stop': 'Stopp', 'Continue': 'Weiter',
+      'Back': 'Zurück', 'Next': 'Weiter', 'Previous': 'Zurück', 'Submit': 'Absenden',
+      'Log In': 'Anmelden', 'Log Out': 'Abmelden', 'Sign In': 'Anmelden', 'Sign Up': 'Registrieren',
+      'Username': 'Benutzername', 'Password': 'Passwort', 'Email': 'E-Mail',
+      'Description': 'Beschreibung', 'About': 'Über', 'Help': 'Hilfe', 'Rules': 'Regeln',
+      'Report': 'Melden', 'Share': 'Teilen', 'Reply': 'Antworten', 'Posts': 'Beiträge',
+      'Post': 'Beitrag', 'Comments': 'Kommentare', 'Comment': 'Kommentar', 'View': 'Ansehen',
+      'Views': 'Aufrufe', 'Members': 'Mitglieder', 'Online': 'Online', 'Offline': 'Offline',
+      'Playing': 'Spielt', 'Developing': 'Entwickelt', 'Loading...': 'Lädt...',
+      'Loading…': 'Lädt…', 'More': 'Mehr', 'Less': 'Weniger', 'All': 'Alle', 'None': 'Keine',
+      'Yes': 'Ja', 'No': 'Nein', 'On': 'An', 'Off': 'Aus', 'Enabled': 'Aktiviert', 'Disabled': 'Deaktiviert',
+      'Language': 'Sprache', 'Theme': 'Thema', 'Themes': 'Themen', 'Appearance': 'Darstellung',
+      'Chat': 'Chat', 'Vote': 'Abstimmen', 'Search': 'Suchen'
+    }
+  };
+
+  var i18nOriginals = new WeakMap();
+  var i18nObserver = null;
+  var i18nApplying = false;
+  var i18nPending = false;
+  var i18nLastLang = 'en-US';
+
+  function getI18nMap() {
+    var lang = settings && settings.enabled && !isPlayPage() ? (settings.language || 'en-US') : 'en-US';
+    return I18N[lang] || null;
+  }
+
+  function shouldSkipI18nNode(node) {
+    if (!node || !node.parentElement) return true;
+    var el = node.parentElement;
+    if (el.closest('#pk-settings-entry, #pk-settings-frame, #pk-classic-rail, #polykit-theme, #polykit-custom, script, style, noscript, textarea, input, code, pre')) return true;
+    if (el.isContentEditable) return true;
+    return false;
+  }
+
+  function translateTextNode(node) {
+    if (!node || node.nodeType !== 3) return;
+    var original = i18nOriginals.has(node) ? i18nOriginals.get(node) : node.nodeValue;
+    if (!i18nOriginals.has(node)) i18nOriginals.set(node, original);
+    var map = getI18nMap();
+    if (!map) {
+      if (node.nodeValue !== original) node.nodeValue = original;
+      return;
+    }
+    if (shouldSkipI18nNode(node)) return;
+    var trimmed = original.trim();
+    if (!trimmed || trimmed.length > 40) return;
+    var replacement = map[trimmed];
+    if (replacement && node.nodeValue !== original.replace(trimmed, replacement)) {
+      node.nodeValue = original.replace(trimmed, replacement);
+    } else if (!replacement && node.nodeValue !== original) {
+      node.nodeValue = original;
+    }
+  }
+
+  function translateTree(rootNode) {
+    if (!rootNode) return;
+    if (rootNode.nodeType === 3) { translateTextNode(rootNode); return; }
+    if (rootNode.nodeType !== 1 && rootNode.nodeType !== 9 && rootNode.nodeType !== 11) return;
+    if (rootNode.nodeType === 1) {
+      var tag = rootNode.tagName;
+      if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT' || tag === 'TEXTAREA' || tag === 'CODE' || tag === 'PRE') return;
+      if (rootNode.id === 'pk-settings-frame' || rootNode.id === 'pk-classic-rail') return;
+      // translate simple attributes
+      var map = getI18nMap();
+      if (map) {
+        ['placeholder', 'title', 'aria-label', 'value'].forEach(function (attr) {
+          if (!rootNode.hasAttribute(attr)) return;
+          if (attr === 'value' && tag !== 'INPUT' && tag !== 'BUTTON') return;
+          var v = rootNode.getAttribute(attr);
+          if (v && map[v.trim()]) rootNode.setAttribute(attr, map[v.trim()]);
+        });
+      }
+    }
+    var walker = document.createTreeWalker(rootNode, NodeFilter.SHOW_TEXT, null);
+    var n; var count = 0;
+    while ((n = walker.nextNode())) {
+      translateTextNode(n);
+      if (++count > 4000) break; // safety cap per pass
+    }
+  }
+
+  function applyI18n() {
+    if (!document.body) return;
+    if (i18nApplying) return;
+    i18nApplying = true;
+    try { translateTree(document.body); } catch (e) {}
+    i18nApplying = false;
+  }
+
+  function scheduleI18n() {
+    if (i18nPending) return;
+    i18nPending = true;
+    setTimeout(function () {
+      i18nPending = false;
+      if (getI18nMap()) applyI18n();
+    }, 250);
+  }
+
+  function setupI18nObserver() {
+    if (i18nObserver || !document.body) return;
+    i18nObserver = new MutationObserver(function (records) {
+      if (i18nApplying) return;
+      if (!getI18nMap()) return;
+      // only react to added nodes, not characterData (perf)
+      for (var i = 0; i < records.length; i++) {
+        if (records[i].addedNodes && records[i].addedNodes.length) { scheduleI18n(); return; }
+      }
+    });
+    i18nObserver.observe(document.body, { childList: true, subtree: true });
+  }
+
   function applyStored(value) {
     var previousMode = settings.mode;
     settings = PolyKit.normalizeSettings(value);
@@ -206,7 +500,9 @@
 
     applying = true;
 
-    if (!settings.enabled) {
+    var customizationActive = settings.enabled && !isPlayPage();
+
+    if (!customizationActive) {
       restoreSiteTheme();
       restoreSiteEffects();
       root.removeAttribute('data-polykit');
@@ -215,6 +511,7 @@
       if (themeStyle) themeStyle.textContent = '';
       if (customStyle) customStyle.textContent = '';
       updateClassicRail();
+      applyI18n();
       applying = false;
       return;
     }
@@ -239,11 +536,18 @@
       restoreSiteEffects();
     }
 
-    if (themeStyle) themeStyle.textContent = PolyKit.buildThemeCSS(settings);
-    if (customStyle) customStyle.textContent = settings.customCSS || '';
+    if (themeStyle) {
+      if (!themeStyle.parentNode) (document.head || root).appendChild(themeStyle);
+      themeStyle.textContent = PolyKit.buildThemeCSS(settings);
+    }
+    if (customStyle) {
+      if (!customStyle.parentNode) (document.head || root).appendChild(customStyle);
+      customStyle.textContent = settings.customCSS || '';
+    }
     moveCustomStyleToEnd();
     updateMetaColor(desiredTheme());
     updateClassicRail();
+    applyI18n();
 
     applying = false;
   }
@@ -251,7 +555,7 @@
   function setupRootObserver() {
     if (rootObserver) return;
     rootObserver = new MutationObserver(function () {
-      if (applying || !settings.enabled) return;
+      if (applying || !settings.enabled || isPlayPage()) return;
 
       applying = true;
       if (settings.mode !== 'site') {
@@ -276,7 +580,7 @@
   function setupHeadObserver() {
     if (headObserver || !document.head) return;
     headObserver = new MutationObserver(function (records) {
-      if (applying || movingCustom || !settings.enabled || !customStyle) return;
+      if (applying || movingCustom || !settings.enabled || isPlayPage() || !customStyle) return;
       var addedSomething = records.some(function (record) {
         return Array.prototype.some.call(record.addedNodes, function (node) {
           return node.nodeType === 1 && node !== customStyle;
@@ -302,11 +606,33 @@
     observer.observe(document, { childList: true });
   }
 
+  function setupNavigationWatch() {
+    var last = location.href;
+    function check() {
+      if (location.href === last) return;
+      last = location.href;
+      // Re-apply because /play/ pages must not be customized
+      applyStored(settings);
+      // Defer to allow the page to render its settings content
+      setTimeout(injectSettingsEntry, 50);
+      setTimeout(injectSettingsEntry, 400);
+    }
+    window.addEventListener('popstate', check);
+    try {
+      var push = history.pushState;
+      var replace = history.replaceState;
+      history.pushState = function () { var r = push.apply(this, arguments); check(); return r; };
+      history.replaceState = function () { var r = replace.apply(this, arguments); check(); return r; };
+    } catch (e) {}
+    setInterval(check, 1000);
+  }
+
   function start() {
     ensureStyles();
     setupRootObserver();
     setupHeadObserver();
     applyStored(PolyKit.DEFAULT_SETTINGS);
+    setupNavigationWatch();
 
     if (ext && ext.storage && ext.storage.local && ext.storage.local.get) {
       try {
@@ -338,8 +664,11 @@
       ensureStyles();
       promoteStyles();
       setupHeadObserver();
+      setupI18nObserver();
       updateMetaColor(desiredTheme());
       updateClassicRail();
+      injectSettingsEntry();
+      applyI18n();
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', onDomReady);

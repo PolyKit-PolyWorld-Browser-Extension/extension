@@ -291,6 +291,12 @@
     }
   ];
 
+  PolyKit.LANGUAGES = [
+    { id: 'en-US', name: 'English (US)' },
+    { id: 'es', name: 'Español' },
+    { id: 'de', name: 'Deutsch' }
+  ];
+
   PolyKit.DEFAULT_SETTINGS = {
     enabled: true,
     mode: 'site',
@@ -308,6 +314,7 @@
     compact: false,
     reduceEffects: false,
     highlightBlockedWords: true,
+    language: 'en-US',
     customCSS: ''
   };
 

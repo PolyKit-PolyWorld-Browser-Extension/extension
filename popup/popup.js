@@ -1,6 +1,10 @@
 (function () {
   'use strict';
 
+  if (globalThis.self !== globalThis.top) {
+    document.documentElement.classList.add('pk-embedded');
+  }
+
   var PolyKit = globalThis.PolyKit;
   var ext = globalThis.chrome || globalThis.browser;
   if (!PolyKit || !ext || !ext.storage) return;
@@ -15,13 +19,18 @@
     return document.getElementById(id);
   }
 
+  function t(msg) {
+    var map = UI_I18N[settings.language] || null;
+    return (map && map[msg]) ? map[msg] : msg;
+  }
+
   function setStatus(message) {
     var node = el('saveStatus');
     if (!node) return;
-    node.textContent = message;
+    node.textContent = t(message);
     clearTimeout(statusTimer);
     statusTimer = setTimeout(function () {
-      node.textContent = 'Ready';
+      node.textContent = t('Ready');
     }, 2600);
   }
 
@@ -31,8 +40,75 @@
   }
 
   function setColor(key, value) {
-    el('color-' + key).value = value;
-    el('hex-' + key).value = value;
+    var c = el('color-' + key);
+    var h = el('hex-' + key);
+    if (c) c.value = value || '#000000';
+    if (h) h.value = value || '#000000';
+  }
+
+  var UI_I18N = {
+    es: {
+      'Customize & enhance PolyWorld': 'Personaliza y mejora PolyWorld',
+      'Appearance': 'Apariencia', 'Match site': 'Coincidir con el sitio', 'Light': 'Claro', 'Dark': 'Oscuro', 'Auto': 'Auto',
+      'Twenty Six Point Six is a layout. It works with any of the appearance modes above.': 'Twenty Six Point Six es un diseño. Funciona con cualquiera de los modos de apariencia anteriores.',
+      'Themes': 'Temas', 'Colors': 'Colores', 'Use theme colors': 'Usar colores del tema',
+      'Accent': 'Acento', 'Background': 'Fondo', 'Panels': 'Paneles', 'Text': 'Texto',
+      'Type & layout': 'Tipo y diseño', 'Font': 'Fuente', 'Text size': 'Tamaño de texto', 'Corner radius': 'Radio de esquina',
+      'Compact navigation': 'Navegación compacta', 'Reduce seasonal effects': 'Reducir efectos de temporada',
+      'Utilities': 'Utilidades', 'Language': 'Idioma', 'Experimental': 'Experimental', 'Highlight blocked words in red': 'Resaltar palabras bloqueadas en rojo',
+      'Custom CSS': 'CSS personalizado', 'Advanced': 'Avanzado',
+      'Applied only on polyworld.games. Changes save automatically.': 'Se aplica solo en polyworld.games. Los cambios se guardan automáticamente.',
+      'Open PolyWorld ↗': 'Abrir PolyWorld ↗', 'Reset': 'Restablecer', 'Ready': 'Listo',
+      'Saving…': 'Guardando…', 'Saved — open PolyWorld tabs update': 'Guardado — las pestañas de PolyWorld se actualizan'
+    },
+    de: {
+      'Customize & enhance PolyWorld': 'PolyWorld anpassen und verbessern',
+      'Appearance': 'Darstellung', 'Match site': 'Wie Seite', 'Light': 'Hell', 'Dark': 'Dunkel', 'Auto': 'Auto',
+      'Twenty Six Point Six is a layout. It works with any of the appearance modes above.': 'Twenty Six Point Six ist ein Layout. Es funktioniert mit jedem der obigen Darstellungsmodi.',
+      'Themes': 'Themen', 'Colors': 'Farben', 'Use theme colors': 'Themenfarben verwenden',
+      'Accent': 'Akzent', 'Background': 'Hintergrund', 'Panels': 'Paneele', 'Text': 'Text',
+      'Type & layout': 'Schrift & Layout', 'Font': 'Schriftart', 'Text size': 'Textgröße', 'Corner radius': 'Eckenradius',
+      'Compact navigation': 'Kompakte Navigation', 'Reduce seasonal effects': 'Saisonale Effekte reduzieren',
+      'Utilities': 'Werkzeuge', 'Language': 'Sprache', 'Experimental': 'Experimentell', 'Highlight blocked words in red': 'Blockierte Wörter rot markieren',
+      'Custom CSS': 'Benutzerdefiniertes CSS', 'Advanced': 'Erweitert',
+      'Applied only on polyworld.games. Changes save automatically.': 'Gilt nur auf polyworld.games. Änderungen werden automatisch gespeichert.',
+      'Open PolyWorld ↗': 'PolyWorld öffnen ↗', 'Reset': 'Zurücksetzen', 'Ready': 'Bereit',
+      'Saving…': 'Speichern…', 'Saved — open PolyWorld tabs update': 'Gespeichert — offene PolyWorld-Tabs werden aktualisiert'
+    }
+  };
+
+  function applyPopupI18n() {
+    var lang = settings.language || 'en-US';
+    var map = UI_I18N[lang] || null;
+    var nodes = document.querySelectorAll('h1,h2,p,span,label,button,option,summary');
+    nodes.forEach(function (node) {
+      if (node.classList && node.classList.contains('pk-badge-exp')) return;
+      if (node.children && node.children.length > 0) {
+        // handle labels like "Language <span class=pk-badge-exp>Experimental</span>"
+        if (node.tagName === 'LABEL' && node.getAttribute('for') === 'language') {
+          var badge = node.querySelector('.pk-badge-exp');
+          if (!node.dataset.pkI18n) node.dataset.pkI18n = 'Language';
+          var base = (map && map[node.dataset.pkI18n]) ? map[node.dataset.pkI18n] : node.dataset.pkI18n;
+          node.childNodes[0].textContent = base + ' ';
+          if (badge) { badge.textContent = (map && map['Experimental']) ? map['Experimental'] : 'Experimental'; }
+        }
+        return;
+      }
+      if (!node.dataset.pkI18n) node.dataset.pkI18n = node.textContent.trim();
+      var original = node.dataset.pkI18n;
+      if (!original) return;
+      if (node.id === 'fontScaleOut' || node.id === 'radiusOut' || node.id === 'saveStatus') return;
+      if (node.closest('#presetGrid')) return;
+      if (node.closest('#font') || node.closest('#language')) return;
+      if (map && map[original]) node.textContent = map[original];
+      else node.textContent = original;
+    });
+    var brand = document.querySelector('.pk-brand p');
+    if (brand) {
+      var o = brand.dataset.pkI18n || brand.textContent.trim();
+      brand.dataset.pkI18n = o;
+      brand.textContent = (map && map[o]) ? map[o] : o;
+    }
   }
 
   function render() {
@@ -51,12 +127,12 @@
       button.classList.toggle('active', button.getAttribute('data-preset') === settings.preset);
     });
 
-    var tokens = PolyKit.resolveTheme(settings, previewMode());
+    var tokens = PolyKit.resolveTheme(settings, previewMode()) || {};
     setColor('accent', tokens['--pw-lime']);
     setColor('background', tokens['--pw-bg']);
     setColor('panel', tokens['--pw-panel']);
     setColor('text', tokens['--pw-ink']);
-    document.documentElement.style.setProperty('--pk-ui-accent', tokens['--pw-lime']);
+    document.documentElement.style.setProperty('--pk-ui-accent', tokens['--pw-lime'] || '#8fce00');
 
     el('font').value = settings.font;
     el('fontScale').value = settings.fontScale;
@@ -66,6 +142,8 @@
     el('compact').checked = settings.compact;
     el('reduceEffects').checked = settings.reduceEffects;
     el('highlightBlockedWords').checked = settings.highlightBlockedWords;
+    if (el('language')) el('language').value = settings.language || 'en-US';
+    applyPopupI18n();
     if (document.activeElement !== el('customCSS')) el('customCSS').value = settings.customCSS;
   }
 
@@ -102,6 +180,17 @@
       var option = document.createElement('option');
       option.value = font.id;
       option.textContent = font.name;
+      select.appendChild(option);
+    });
+  }
+
+  function buildLanguages() {
+    var select = el('language');
+    if (!select) return;
+    (PolyKit.LANGUAGES || []).forEach(function (lang) {
+      var option = document.createElement('option');
+      option.value = lang.id;
+      option.textContent = lang.name;
       select.appendChild(option);
     });
   }
@@ -207,6 +296,13 @@
       persist(0);
     });
 
+    if (el('language')) {
+      el('language').addEventListener('change', function () {
+        settings.language = el('language').value;
+        persist(0);
+      });
+    }
+
     el('customCSS').addEventListener('input', function () {
       settings.customCSS = el('customCSS').value;
       persist();
@@ -234,8 +330,17 @@
     });
   }
 
+  if (ext.storage && ext.storage.onChanged) {
+    ext.storage.onChanged.addListener(function (changes, areaName) {
+      if (areaName !== 'local' || !changes[KEY]) return;
+      settings = PolyKit.normalizeSettings(changes[KEY].newValue || PolyKit.DEFAULT_SETTINGS);
+      render();
+    });
+  }
+
   buildPresets();
   buildFonts();
+  buildLanguages();
   bind();
   render();
   load();
