@@ -35,6 +35,9 @@ MacBlue from Nov 26: its on the Chrome Web Store! yippie! https://chromewebstore
 
 Temporary add-ons are removed when Firefox restarts. For a permanent install, build/sign the extension with Firefox's `web-ext` tooling or submit it to AMO.
 
+MacBlue from Dec 13: its on the Firefox Web Store! yippie! https://addons.mozilla.org/en-US/firefox/addon/polykit/
+
+
 ## Use it
 
 1. Go to https://polyworld.games/.
@@ -57,3 +60,19 @@ Temporary add-ons are removed when Firefox restarts. For a permanent install, bu
 - Permissions are limited to `storage` and access to `polyworld.games`; there is no `tabs` or `activeTab` permission. Open PolyWorld tabs pick up changes through storage events.
 - Custom CSS is local user input and can override any PolyKit setting. Use the **Reset** button in the popup to start over.
 - Store-ready listing copy and permission justifications are in `STORE_LISTING.md`.
+
+
+
+
+
+
+
+
+
+
+
+<a href="https://github.com/PolyKit-PolyWorld-Browser-Extension/extension/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=PolyKit-PolyWorld-Browser-Extension/extension" />
+</a>
+
+Made with [contrib.rocks](https://contrib.rocks).
