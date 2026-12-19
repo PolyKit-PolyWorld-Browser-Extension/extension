@@ -91,6 +91,29 @@
           var base = (map && map[node.dataset.pkI18n]) ? map[node.dataset.pkI18n] : node.dataset.pkI18n;
           node.childNodes[0].textContent = base + ' ';
           if (badge) { badge.textContent = (map && map['Experimental']) ? map['Experimental'] : 'Experimental'; }
+          return;
+        }
+        // handle <summary>Custom CSS <span>Advanced</span></summary>
+        if (node.tagName === 'SUMMARY') {
+          var span = node.querySelector('span');
+          var textNode = null;
+          for (var i = 0; i < node.childNodes.length; i++) {
+            if (node.childNodes[i].nodeType === 3 && node.childNodes[i].textContent.trim()) {
+              textNode = node.childNodes[i];
+              break;
+            }
+          }
+          if (textNode) {
+            if (!node.dataset.pkI18n) node.dataset.pkI18n = textNode.textContent.trim();
+            var orig = node.dataset.pkI18n;
+            textNode.textContent = ((map && map[orig]) ? map[orig] : orig) + ' ';
+          }
+          if (span) {
+            if (!span.dataset.pkI18n) span.dataset.pkI18n = span.textContent.trim();
+            var sorig = span.dataset.pkI18n;
+            span.textContent = (map && map[sorig]) ? map[sorig] : sorig;
+          }
+          return;
         }
         return;
       }
@@ -299,6 +322,7 @@
     if (el('language')) {
       el('language').addEventListener('change', function () {
         settings.language = el('language').value;
+        render();
         persist(0);
       });
     }

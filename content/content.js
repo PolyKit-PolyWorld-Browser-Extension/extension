@@ -9,6 +9,8 @@
   var settings = PolyKit.cloneDefaults();
   var themeStyle = null;
   var customStyle = null;
+  var themeSheet = null;
+  var customSheet = null;
   var rootObserver = null;
   var headObserver = null;
   var applying = false;
@@ -19,6 +21,50 @@
   var defer = typeof queueMicrotask === 'function'
     ? queueMicrotask
     : function (fn) { setTimeout(fn, 0); };
+
+  function canUseAdoptedSheets() {
+    try {
+      return !!(document.adoptedStyleSheets && typeof CSSStyleSheet !== 'undefined' && CSSStyleSheet.prototype && CSSStyleSheet.prototype.replaceSync);
+    } catch (e) { return false; }
+  }
+
+  function ensureSheet(which) {
+    if (!canUseAdoptedSheets()) return null;
+    try {
+      if (which === 'theme') {
+        if (!themeSheet) themeSheet = new CSSStyleSheet();
+        return themeSheet;
+      }
+      if (!customSheet) customSheet = new CSSStyleSheet();
+      return customSheet;
+    } catch (e) { return null; }
+  }
+
+  function syncAdoptedSheets() {
+    if (!canUseAdoptedSheets()) return;
+    try {
+      var current = Array.prototype.slice.call(document.adoptedStyleSheets || []);
+      var next = current.filter(function (s) { return s !== themeSheet && s !== customSheet; });
+      if (themeSheet) next.push(themeSheet);
+      if (customSheet) next.push(customSheet);
+      // Only write if changed to avoid churn
+      var same = next.length === current.length;
+      if (same) {
+        for (var i = 0; i < next.length; i++) { if (next[i] !== current[i]) { same = false; break; } }
+      }
+      if (!same) document.adoptedStyleSheets = next;
+    } catch (e) {}
+  }
+
+  function setSheetCSS(which, css) {
+    var sheet = ensureSheet(which);
+    if (!sheet) return false;
+    try {
+      sheet.replaceSync(css || '');
+      syncAdoptedSheets();
+      return true;
+    } catch (e) { return false; }
+  }
 
   function ensureStyles() {
     var host = document.head || root;
@@ -398,6 +444,7 @@
   };
 
   var i18nOriginals = new WeakMap();
+  var i18nAttrOriginals = new WeakMap();
   var i18nObserver = null;
   var i18nApplying = false;
   var i18nPending = false;
@@ -446,13 +493,21 @@
       if (rootNode.id === 'pk-settings-frame' || rootNode.id === 'pk-classic-rail') return;
       // translate simple attributes
       var map = getI18nMap();
-      if (map) {
-        ['placeholder', 'title', 'aria-label', 'value'].forEach(function (attr) {
-          if (!rootNode.hasAttribute(attr)) return;
-          if (attr === 'value' && tag !== 'INPUT' && tag !== 'BUTTON') return;
-          var v = rootNode.getAttribute(attr);
-          if (v && map[v.trim()]) rootNode.setAttribute(attr, map[v.trim()]);
-        });
+      var attrs = ['placeholder', 'title', 'aria-label', 'value'];
+      var originals = i18nAttrOriginals.get(rootNode);
+      if (!originals) { originals = {}; i18nAttrOriginals.set(rootNode, originals); }
+      for (var ai = 0; ai < attrs.length; ai++) {
+        var attr = attrs[ai];
+        if (attr === 'value' && tag !== 'INPUT' && tag !== 'BUTTON') continue;
+        if (!rootNode.hasAttribute(attr)) continue;
+        var v = rootNode.getAttribute(attr);
+        if (!(attr in originals)) originals[attr] = v;
+        var ov = originals[attr];
+        if (map && ov && map[ov.trim()]) {
+          rootNode.setAttribute(attr, map[ov.trim()]);
+        } else if (rootNode.getAttribute(attr) !== ov) {
+          rootNode.setAttribute(attr, ov);
+        }
       }
     }
     var walker = document.createTreeWalker(rootNode, NodeFilter.SHOW_TEXT, null);
@@ -508,6 +563,8 @@
       root.removeAttribute('data-polykit');
       root.removeAttribute('data-polykit-compact');
       root.removeAttribute('data-polykit-mode');
+      setSheetCSS('theme', '');
+      setSheetCSS('custom', '');
       if (themeStyle) themeStyle.textContent = '';
       if (customStyle) customStyle.textContent = '';
       updateClassicRail();
@@ -536,15 +593,21 @@
       restoreSiteEffects();
     }
 
+    var themeCSS = PolyKit.buildThemeCSS(settings);
+    var userCSS = settings.customCSS || '';
+    // Apply via adoptedStyleSheets when possible (bypasses page CSP). Also keep <style> tags as fallback.
+    setSheetCSS('theme', themeCSS);
+    setSheetCSS('custom', userCSS);
     if (themeStyle) {
       if (!themeStyle.parentNode) (document.head || root).appendChild(themeStyle);
-      themeStyle.textContent = PolyKit.buildThemeCSS(settings);
+      themeStyle.textContent = themeCSS;
     }
     if (customStyle) {
       if (!customStyle.parentNode) (document.head || root).appendChild(customStyle);
-      customStyle.textContent = settings.customCSS || '';
+      customStyle.textContent = userCSS;
     }
     moveCustomStyleToEnd();
+    syncAdoptedSheets();
     updateMetaColor(desiredTheme());
     updateClassicRail();
     applyI18n();
@@ -580,13 +643,33 @@
   function setupHeadObserver() {
     if (headObserver || !document.head) return;
     headObserver = new MutationObserver(function (records) {
-      if (applying || movingCustom || !settings.enabled || isPlayPage() || !customStyle) return;
-      var addedSomething = records.some(function (record) {
-        return Array.prototype.some.call(record.addedNodes, function (node) {
-          return node.nodeType === 1 && node !== customStyle;
-        });
-      });
-      if (addedSomething) defer(moveCustomStyleToEnd);
+      if (applying || movingCustom || !settings.enabled || isPlayPage()) return;
+      var needsEnsure = false;
+      var addedSomething = false;
+      for (var i = 0; i < records.length; i++) {
+        var record = records[i];
+        if (record.removedNodes && record.removedNodes.length) {
+          for (var j = 0; j < record.removedNodes.length; j++) {
+            var rn = record.removedNodes[j];
+            if (rn === themeStyle || rn === customStyle) { needsEnsure = true; break; }
+          }
+        }
+        if (!addedSomething && record.addedNodes && record.addedNodes.length) {
+          for (var k = 0; k < record.addedNodes.length; k++) {
+            var an = record.addedNodes[k];
+            if (an.nodeType === 1 && an !== customStyle && an !== themeStyle) { addedSomething = true; break; }
+          }
+        }
+        if (needsEnsure && addedSomething) break;
+      }
+      if (needsEnsure) {
+        applying = true;
+        if (themeStyle && !themeStyle.parentNode) document.head.appendChild(themeStyle);
+        if (customStyle && !customStyle.parentNode) document.head.appendChild(customStyle);
+        syncAdoptedSheets();
+        applying = false;
+      }
+      if (addedSomething || needsEnsure) defer(function(){ moveCustomStyleToEnd(); syncAdoptedSheets(); });
     });
     headObserver.observe(document.head, { childList: true });
   }
