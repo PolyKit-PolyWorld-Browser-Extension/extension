@@ -311,9 +311,11 @@
     radius: 6,
     font: 'default',
     fontScale: 1,
+    boldText: false,
     compact: false,
     reduceEffects: false,
     highlightBlockedWords: true,
+    hideProfileThemes: false,
     language: 'en-US',
     customCSS: ''
   };

@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PolyKit</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
@@ -85,8 +88,12 @@
           <label for="fontScale">Text size</label>
           <output id="fontScaleOut">100%</output>
         </div>
-        <input type="range" id="fontScale" min="0.8" max="1.3" step="0.05">
+        <input type="range" id="fontScale" min="0.1" max="3" step="0.05">
       </div>
+      <label class="pk-check" for="boldText">
+        <input type="checkbox" id="boldText">
+        <span>Bold text</span>
+      </label>
       <div class="pk-field">
         <div class="pk-field-head">
           <label for="radius">Corner radius</label>
@@ -113,6 +120,10 @@
       <label class="pk-check" for="highlightBlockedWords">
         <input type="checkbox" id="highlightBlockedWords">
         <span>Highlight blocked words in red</span>
+      </label>
+      <label class="pk-check" for="hideProfileThemes">
+        <input type="checkbox" id="hideProfileThemes">
+        <span>Hide custom profile themes</span>
       </label>
     </section>
 

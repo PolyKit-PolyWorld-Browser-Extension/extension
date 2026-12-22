@@ -548,6 +548,40 @@
     i18nObserver.observe(document.body, { childList: true, subtree: true });
   }
 
+  function stripProfileThemes() {
+    if (!settings.enabled || !settings.hideProfileThemes || isPlayPage()) return;
+    var nodes = document.querySelectorAll('.profile-shell.has-profile-theme');
+    for (var i = 0; i < nodes.length; i++) {
+      var node = nodes[i];
+      node.classList.remove('has-profile-theme', 'has-profile-bg', 'is-pt-dimmed');
+      var props = ['--rd-bg','--rd-panel','--rd-soft','--rd-line','--rd-ink','--rd-ink-soft','--rd-muted','--rd-lime','--rd-lime-hot','--rd-lime-deep','--rd-wash','--rd-lime-wash','--pw-bg','--pw-lime','--pw-lime-hover','--pw-ink','--pw-muted','--pw-soft','--pw-panel','--pw-line','--pt-bg-text','--pt-bg-text-muted','--pt-bg-image','--pt-bg-overlay','--pt-bg-size','--pt-bg-repeat'];
+      for (var j = 0; j < props.length; j++) node.style.removeProperty(props[j]);
+      if (!node.getAttribute('style') || !node.getAttribute('style').trim()) node.removeAttribute('style');
+      var toRemove = [];
+      for (var k = 0; k < node.attributes.length; k++) {
+        var name = node.attributes[k].name;
+        if (name.indexOf('data-pt-') === 0) toRemove.push(name);
+      }
+      for (var a = 0; a < toRemove.length; a++) node.removeAttribute(toRemove[a]);
+    }
+    var extras = document.querySelectorAll('.pw-pt-dim-toggle, .pw-pt-bright-overlay');
+    for (var r = 0; r < extras.length; r++) {
+      if (extras[r] && extras[r].parentNode) extras[r].parentNode.removeChild(extras[r]);
+    }
+  }
+
+  var profileThemeObserver = null;
+  function setupProfileThemeObserver() {
+    if (profileThemeObserver || !document.body) return;
+    profileThemeObserver = new MutationObserver(function () {
+      if (!settings.enabled || !settings.hideProfileThemes || isPlayPage()) return;
+      if (document.querySelector('.profile-shell.has-profile-theme, .pw-pt-dim-toggle, .pw-pt-bright-overlay')) {
+        stripProfileThemes();
+      }
+    });
+    profileThemeObserver.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+  }
+
   function applyStored(value) {
     var previousMode = settings.mode;
     settings = PolyKit.normalizeSettings(value);
@@ -562,6 +596,7 @@
       restoreSiteEffects();
       root.removeAttribute('data-polykit');
       root.removeAttribute('data-polykit-compact');
+      root.removeAttribute('data-polykit-bold');
       root.removeAttribute('data-polykit-mode');
       setSheetCSS('theme', '');
       setSheetCSS('custom', '');
@@ -575,6 +610,7 @@
 
     root.setAttribute('data-polykit', 'on');
     root.setAttribute('data-polykit-compact', settings.compact ? 'on' : 'off');
+    root.setAttribute('data-polykit-bold', settings.boldText ? 'on' : 'off');
     if (settings.classic) root.setAttribute('data-polykit-mode', 'twenty-six-six');
     else root.removeAttribute('data-polykit-mode');
 
@@ -610,6 +646,7 @@
     syncAdoptedSheets();
     updateMetaColor(desiredTheme());
     updateClassicRail();
+    stripProfileThemes();
     applyI18n();
 
     applying = false;
@@ -748,8 +785,10 @@
       promoteStyles();
       setupHeadObserver();
       setupI18nObserver();
+      setupProfileThemeObserver();
       updateMetaColor(desiredTheme());
       updateClassicRail();
+      stripProfileThemes();
       injectSettingsEntry();
       applyI18n();
     }

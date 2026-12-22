@@ -14,6 +14,9 @@
   var settings = PolyKit.cloneDefaults();
   var saveTimer = null;
   var statusTimer = null;
+  var uiStyle = document.createElement('style');
+  uiStyle.id = 'pk-ui-dynamic';
+  document.head.appendChild(uiStyle);
 
   function el(id) {
     return document.getElementById(id);
@@ -54,8 +57,9 @@
       'Themes': 'Temas', 'Colors': 'Colores', 'Use theme colors': 'Usar colores del tema',
       'Accent': 'Acento', 'Background': 'Fondo', 'Panels': 'Paneles', 'Text': 'Texto',
       'Type & layout': 'Tipo y diseño', 'Font': 'Fuente', 'Text size': 'Tamaño de texto', 'Corner radius': 'Radio de esquina',
-      'Compact navigation': 'Navegación compacta', 'Reduce seasonal effects': 'Reducir efectos de temporada',
+      'Bold text': 'Texto en negrita', 'Compact navigation': 'Navegación compacta', 'Reduce seasonal effects': 'Reducir efectos de temporada',
       'Utilities': 'Utilidades', 'Language': 'Idioma', 'Experimental': 'Experimental', 'Highlight blocked words in red': 'Resaltar palabras bloqueadas en rojo',
+      'Hide custom profile themes': 'Ocultar temas de perfil personalizados',
       'Custom CSS': 'CSS personalizado', 'Advanced': 'Avanzado',
       'Applied only on polyworld.games. Changes save automatically.': 'Se aplica solo en polyworld.games. Los cambios se guardan automáticamente.',
       'Open PolyWorld ↗': 'Abrir PolyWorld ↗', 'Reset': 'Restablecer', 'Ready': 'Listo',
@@ -68,8 +72,9 @@
       'Themes': 'Themen', 'Colors': 'Farben', 'Use theme colors': 'Themenfarben verwenden',
       'Accent': 'Akzent', 'Background': 'Hintergrund', 'Panels': 'Paneele', 'Text': 'Text',
       'Type & layout': 'Schrift & Layout', 'Font': 'Schriftart', 'Text size': 'Textgröße', 'Corner radius': 'Eckenradius',
-      'Compact navigation': 'Kompakte Navigation', 'Reduce seasonal effects': 'Saisonale Effekte reduzieren',
+      'Bold text': 'Fetter Text', 'Compact navigation': 'Kompakte Navigation', 'Reduce seasonal effects': 'Saisonale Effekte reduzieren',
       'Utilities': 'Werkzeuge', 'Language': 'Sprache', 'Experimental': 'Experimentell', 'Highlight blocked words in red': 'Blockierte Wörter rot markieren',
+      'Hide custom profile themes': 'Benutzerdefinierte Profilthemen ausblenden',
       'Custom CSS': 'Benutzerdefiniertes CSS', 'Advanced': 'Erweitert',
       'Applied only on polyworld.games. Changes save automatically.': 'Gilt nur auf polyworld.games. Änderungen werden automatisch gespeichert.',
       'Open PolyWorld ↗': 'PolyWorld öffnen ↗', 'Reset': 'Zurücksetzen', 'Ready': 'Bereit',
@@ -150,21 +155,38 @@
       button.classList.toggle('active', button.getAttribute('data-preset') === settings.preset);
     });
 
-    var tokens = PolyKit.resolveTheme(settings, previewMode()) || {};
+    var mode = previewMode();
+    document.documentElement.setAttribute('data-theme', mode);
+
+    var tokens = PolyKit.resolveTheme(settings, mode) || {};
     setColor('accent', tokens['--pw-lime']);
     setColor('background', tokens['--pw-bg']);
     setColor('panel', tokens['--pw-panel']);
     setColor('text', tokens['--pw-ink']);
     document.documentElement.style.setProperty('--pk-ui-accent', tokens['--pw-lime'] || '#8fce00');
+    document.documentElement.style.setProperty('--pk-ui-on-accent', tokens['--pk-on-accent'] || '#101410');
+
+    var font = PolyKit.getFont(settings.font);
+    var family = '';
+    if (font) family = font.id === 'default' ? font.display : font.body;
+    document.body.style.fontFamily = family;
+
+    var scale = Number(settings.fontScale) || 1;
+    document.documentElement.style.zoom = String(scale);
+    uiStyle.textContent = settings.boldText
+      ? 'body, body :where(p,span,a,li,dt,dd,td,th,label,button,input,textarea,select,small,strong,h1,h2,h3,h4,h5,h6,legend,figcaption,blockquote,div) { font-weight: 700 !important; }'
+      : '';
 
     el('font').value = settings.font;
     el('fontScale').value = settings.fontScale;
     el('fontScaleOut').value = Math.round(settings.fontScale * 100) + '%';
     el('radius').value = settings.radius;
     el('radiusOut').value = settings.radius + 'px';
+    el('boldText').checked = settings.boldText;
     el('compact').checked = settings.compact;
     el('reduceEffects').checked = settings.reduceEffects;
     el('highlightBlockedWords').checked = settings.highlightBlockedWords;
+    el('hideProfileThemes').checked = settings.hideProfileThemes;
     if (el('language')) el('language').value = settings.language || 'en-US';
     applyPopupI18n();
     if (document.activeElement !== el('customCSS')) el('customCSS').value = settings.customCSS;
@@ -304,6 +326,11 @@
       persist();
     });
 
+    el('boldText').addEventListener('change', function () {
+      settings.boldText = el('boldText').checked;
+      persist(0);
+    });
+
     el('compact').addEventListener('change', function () {
       settings.compact = el('compact').checked;
       persist(0);
@@ -316,6 +343,11 @@
 
     el('highlightBlockedWords').addEventListener('change', function () {
       settings.highlightBlockedWords = el('highlightBlockedWords').checked;
+      persist(0);
+    });
+
+    el('hideProfileThemes').addEventListener('change', function () {
+      settings.hideProfileThemes = el('hideProfileThemes').checked;
       persist(0);
     });
 
@@ -360,6 +392,15 @@
       settings = PolyKit.normalizeSettings(changes[KEY].newValue || PolyKit.DEFAULT_SETTINGS);
       render();
     });
+  }
+
+  if (globalThis.matchMedia) {
+    var mq = globalThis.matchMedia('(prefers-color-scheme: dark)');
+    var onMq = function () {
+      if (settings.mode === 'system' || settings.mode === 'site') render();
+    };
+    if (mq.addEventListener) mq.addEventListener('change', onMq);
+    else if (mq.addListener) mq.addListener(onMq);
   }
 
   buildPresets();

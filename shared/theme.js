@@ -106,10 +106,12 @@
       colors: colors,
       radius: clampNumber(raw.radius, 0, 24, defaults.radius),
       font: fonts.indexOf(raw.font) > -1 ? raw.font : defaults.font,
-      fontScale: clampNumber(raw.fontScale, 0.8, 1.3, defaults.fontScale),
+      fontScale: clampNumber(raw.fontScale, 0.1, 3, defaults.fontScale),
+      boldText: typeof raw.boldText === 'boolean' ? raw.boldText : defaults.boldText,
       compact: typeof raw.compact === 'boolean' ? raw.compact : defaults.compact,
       reduceEffects: typeof raw.reduceEffects === 'boolean' ? raw.reduceEffects : defaults.reduceEffects,
       highlightBlockedWords: typeof raw.highlightBlockedWords === 'boolean' ? raw.highlightBlockedWords : defaults.highlightBlockedWords,
+      hideProfileThemes: typeof raw.hideProfileThemes === 'boolean' ? raw.hideProfileThemes : defaults.hideProfileThemes,
       language: languages.indexOf(raw.language) > -1 ? raw.language : (defaults.language || 'en-US'),
       customCSS: typeof raw.customCSS === 'string' ? raw.customCSS.slice(0, 20000) : ''
     };
@@ -386,6 +388,8 @@
       '\n' +
       'html[data-polykit="on"] { font-size: ' + (16 * scale).toFixed(2) + 'px !important; }\n' +
       'html[data-polykit="on"] body { font-size: ' + (14 * scale).toFixed(2) + 'px !important; }\n' +
+      'html[data-polykit="on"][data-polykit-bold="on"] body,\n' +
+      'html[data-polykit="on"][data-polykit-bold="on"] body :where(p, span, a, li, dt, dd, td, th, label, button, input, textarea, select, small, strong, h1, h2, h3, h4, h5, h6, legend, figcaption, blockquote, div) { font-weight: 700 !important; }\n' +
       'html[data-polykit="on"] input,\n' +
       'html[data-polykit="on"] button,\n' +
       'html[data-polykit="on"] textarea,\n' +

@@ -7,7 +7,25 @@
   --pk-ui-text: #f2f4f6;
   --pk-ui-muted: #9aa3ad;
   --pk-ui-accent: #8fce00;
+  --pk-ui-on-accent: #101410;
+  --pk-ui-swatch-border: rgba(255, 255, 255, 0.18);
+  --pk-ui-logo-bg: rgba(255, 255, 255, 0.05);
+  --pk-ui-switch-off: #3b4149;
   --pk-ui-radius: 10px;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --pk-ui-bg: #f6f7f8;
+  --pk-ui-panel: #ffffff;
+  --pk-ui-panel-2: #eef1f4;
+  --pk-ui-line: #d7dde3;
+  --pk-ui-text: #1a1f24;
+  --pk-ui-muted: #66707a;
+  --pk-ui-on-accent: #101410;
+  --pk-ui-swatch-border: rgba(0, 0, 0, 0.12);
+  --pk-ui-logo-bg: rgba(0, 0, 0, 0.04);
+  --pk-ui-switch-off: #c2c9d1;
 }
 
 * {
@@ -54,7 +72,7 @@ html.pk-embedded body {
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--pk-ui-logo-bg);
 }
 
 .pk-brand {
@@ -161,7 +179,7 @@ html.pk-embedded body {
 }
 
 .pk-segment button.active {
-  color: #101410;
+  color: var(--pk-ui-on-accent);
   background: var(--pk-ui-accent);
 }
 
@@ -201,7 +219,7 @@ html.pk-embedded body {
   flex: 0 0 auto;
   width: 20px;
   height: 20px;
-  border: 2px solid rgba(255, 255, 255, 0.18);
+  border: 2px solid var(--pk-ui-swatch-border);
   border-radius: 50%;
   background: var(--swatch);
 }
@@ -348,7 +366,7 @@ input[type="range"] {
   position: absolute;
   inset: 0;
   border-radius: 99px;
-  background: #3b4149;
+  background: var(--pk-ui-switch-off);
   transition: background 0.15s ease;
 }
 
