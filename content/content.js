@@ -9,8 +9,10 @@
   var settings = PolyKit.cloneDefaults();
   var themeStyle = null;
   var customStyle = null;
+  var perfStyle = null;
   var themeSheet = null;
   var customSheet = null;
+  var perfSheet = null;
   var rootObserver = null;
   var headObserver = null;
   var applying = false;
@@ -443,6 +445,10 @@
     }
   };
 
+  function toBritishSpelling(text) {
+    return PolyKit.toBritishSpelling ? PolyKit.toBritishSpelling(text) : text;
+  }
+
   var i18nOriginals = new WeakMap();
   var i18nAttrOriginals = new WeakMap();
   var i18nObserver = null;
@@ -450,9 +456,18 @@
   var i18nPending = false;
   var i18nLastLang = 'en-US';
 
+  function getI18nLang() {
+    return settings && settings.enabled && !isPlayPage() ? (settings.language || 'en-US') : 'en-US';
+  }
+
   function getI18nMap() {
-    var lang = settings && settings.enabled && !isPlayPage() ? (settings.language || 'en-US') : 'en-US';
+    var lang = getI18nLang();
     return I18N[lang] || null;
+  }
+
+  function isI18nActive() {
+    var lang = getI18nLang();
+    return !!(I18N[lang] || lang === 'en-GB');
   }
 
   function shouldSkipI18nNode(node) {
@@ -467,20 +482,30 @@
     if (!node || node.nodeType !== 3) return;
     var original = i18nOriginals.has(node) ? i18nOriginals.get(node) : node.nodeValue;
     if (!i18nOriginals.has(node)) i18nOriginals.set(node, original);
+
+    var lang = getI18nLang();
     var map = getI18nMap();
-    if (!map) {
+    if (!map && lang !== 'en-GB') {
       if (node.nodeValue !== original) node.nodeValue = original;
       return;
     }
-    if (shouldSkipI18nNode(node)) return;
-    var trimmed = original.trim();
-    if (!trimmed || trimmed.length > 40) return;
-    var replacement = map[trimmed];
-    if (replacement && node.nodeValue !== original.replace(trimmed, replacement)) {
-      node.nodeValue = original.replace(trimmed, replacement);
-    } else if (!replacement && node.nodeValue !== original) {
-      node.nodeValue = original;
+    if (shouldSkipI18nNode(node)) {
+      if (node.nodeValue !== original) node.nodeValue = original;
+      return;
     }
+
+    var next = original;
+    if (map) {
+      var trimmed = original.trim();
+      if (trimmed && trimmed.length <= 40) {
+        var replacement = map[trimmed];
+        if (replacement) next = original.replace(trimmed, replacement);
+      }
+    } else if (lang === 'en-GB') {
+      next = toBritishSpelling(original);
+    }
+
+    if (node.nodeValue !== next) node.nodeValue = next;
   }
 
   function translateTree(rootNode) {
@@ -493,6 +518,7 @@
       if (rootNode.id === 'pk-settings-frame' || rootNode.id === 'pk-classic-rail') return;
       // translate simple attributes
       var map = getI18nMap();
+      var lang = getI18nLang();
       var attrs = ['placeholder', 'title', 'aria-label', 'value'];
       var originals = i18nAttrOriginals.get(rootNode);
       if (!originals) { originals = {}; i18nAttrOriginals.set(rootNode, originals); }
@@ -503,11 +529,10 @@
         var v = rootNode.getAttribute(attr);
         if (!(attr in originals)) originals[attr] = v;
         var ov = originals[attr];
-        if (map && ov && map[ov.trim()]) {
-          rootNode.setAttribute(attr, map[ov.trim()]);
-        } else if (rootNode.getAttribute(attr) !== ov) {
-          rootNode.setAttribute(attr, ov);
-        }
+        var next = ov;
+        if (map && ov && map[ov.trim()]) next = map[ov.trim()];
+        else if (lang === 'en-GB' && ov) next = toBritishSpelling(ov);
+        if (rootNode.getAttribute(attr) !== next) rootNode.setAttribute(attr, next);
       }
     }
     var walker = document.createTreeWalker(rootNode, NodeFilter.SHOW_TEXT, null);
@@ -531,7 +556,7 @@
     i18nPending = true;
     setTimeout(function () {
       i18nPending = false;
-      if (getI18nMap()) applyI18n();
+      if (isI18nActive()) applyI18n();
     }, 250);
   }
 
@@ -539,13 +564,21 @@
     if (i18nObserver || !document.body) return;
     i18nObserver = new MutationObserver(function (records) {
       if (i18nApplying) return;
-      if (!getI18nMap()) return;
-      // only react to added nodes, not characterData (perf)
+      if (!isI18nActive()) return;
       for (var i = 0; i < records.length; i++) {
-        if (records[i].addedNodes && records[i].addedNodes.length) { scheduleI18n(); return; }
+        var r = records[i];
+        if (r.type === 'characterData') {
+          // Site updated this text node; treat current value as the new original.
+          i18nOriginals.delete(r.target);
+          i18nApplying = true;
+          try { translateTextNode(r.target); } catch (e) {}
+          i18nApplying = false;
+          continue;
+        }
+        if (r.addedNodes && r.addedNodes.length) { scheduleI18n(); return; }
       }
     });
-    i18nObserver.observe(document.body, { childList: true, subtree: true });
+    i18nObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
   }
 
   function stripProfileThemes() {
@@ -582,6 +615,64 @@
     profileThemeObserver.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
   }
 
+  var PERF_CSS = [
+    '/* PolyKit web play performance mode */',
+    'html[data-polykit-perf="on"] .pw-nav,',
+    'html[data-polykit-perf="on"] .pw-footer,',
+    'html[data-polykit-perf="on"] .pw-site-banner,',
+    'html[data-polykit-perf="on"] #chat-friends-bar,',
+    'html[data-polykit-perf="on"] #chat-widget,',
+    'html[data-polykit-perf="on"] .pk-classic-rail { display: none !important; }',
+    'html[data-polykit-perf="on"] body { padding-top: 0 !important; }',
+    'html[data-polykit-perf="on"] .pw-main { min-height: 100dvh !important; }',
+    'html[data-polykit-perf="on"] *,',
+    'html[data-polykit-perf="on"] *::before,',
+    'html[data-polykit-perf="on"] *::after {',
+    '  animation-duration: 0s !important;',
+    '  animation-delay: 0s !important;',
+    '  transition-duration: 0s !important;',
+    '  transition-delay: 0s !important;',
+    '  scroll-behavior: auto !important;',
+    '}',
+    'html[data-polykit-perf="on"] * {',
+    '  box-shadow: none !important;',
+    '  text-shadow: none !important;',
+    '  backdrop-filter: none !important;',
+    '  -webkit-backdrop-filter: none !important;',
+    '}'
+  ].join('\n');
+
+  function ensurePerfStyle() {
+    if (!perfStyle) {
+      perfStyle = document.createElement('style');
+      perfStyle.id = 'polykit-perf';
+    }
+    var host = document.head || root;
+    if (perfStyle.parentNode !== host) host.appendChild(perfStyle);
+    return perfStyle;
+  }
+
+  function applyPerfMode() {
+    var active = !!(settings.enabled && settings.webPlayPerformance && isPlayPage());
+    if (active) {
+      ensurePerfStyle();
+      if (perfStyle.textContent !== PERF_CSS) perfStyle.textContent = PERF_CSS;
+      if (root.getAttribute('data-polykit-perf') !== 'on') root.setAttribute('data-polykit-perf', 'on');
+      if (!root.classList.contains('pw-fx-off')) root.classList.add('pw-fx-off');
+      fxManaged = true;
+    } else {
+      if (root.hasAttribute('data-polykit-perf')) root.removeAttribute('data-polykit-perf');
+      if (perfStyle && perfStyle.textContent) perfStyle.textContent = '';
+      // On play pages there is no customization pass to restore effects, so do it here.
+      if (isPlayPage() && (!settings.enabled || !settings.reduceEffects)) {
+        var off = false;
+        try { off = localStorage.getItem('polyworld_site_effects') === '0'; } catch (e) {}
+        if (!off) root.classList.remove('pw-fx-off');
+        fxManaged = false;
+      }
+    }
+  }
+
   function applyStored(value) {
     var previousMode = settings.mode;
     settings = PolyKit.normalizeSettings(value);
@@ -603,6 +694,7 @@
       if (themeStyle) themeStyle.textContent = '';
       if (customStyle) customStyle.textContent = '';
       updateClassicRail();
+      applyPerfMode();
       applyI18n();
       applying = false;
       return;
@@ -647,6 +739,7 @@
     updateMetaColor(desiredTheme());
     updateClassicRail();
     stripProfileThemes();
+    applyPerfMode();
     applyI18n();
 
     applying = false;
@@ -680,7 +773,9 @@
   function setupHeadObserver() {
     if (headObserver || !document.head) return;
     headObserver = new MutationObserver(function (records) {
-      if (applying || movingCustom || !settings.enabled || isPlayPage()) return;
+      if (applying || movingCustom || !settings.enabled) return;
+      var perfActive = !!(settings.webPlayPerformance && isPlayPage());
+      if (isPlayPage() && !perfActive) return;
       var needsEnsure = false;
       var addedSomething = false;
       for (var i = 0; i < records.length; i++) {
@@ -688,25 +783,33 @@
         if (record.removedNodes && record.removedNodes.length) {
           for (var j = 0; j < record.removedNodes.length; j++) {
             var rn = record.removedNodes[j];
-            if (rn === themeStyle || rn === customStyle) { needsEnsure = true; break; }
+            if (rn === themeStyle || rn === customStyle || rn === perfStyle) { needsEnsure = true; break; }
           }
         }
         if (!addedSomething && record.addedNodes && record.addedNodes.length) {
           for (var k = 0; k < record.addedNodes.length; k++) {
             var an = record.addedNodes[k];
-            if (an.nodeType === 1 && an !== customStyle && an !== themeStyle) { addedSomething = true; break; }
+            if (an.nodeType === 1 && an !== customStyle && an !== themeStyle && an !== perfStyle) { addedSomething = true; break; }
           }
         }
         if (needsEnsure && addedSomething) break;
       }
       if (needsEnsure) {
         applying = true;
-        if (themeStyle && !themeStyle.parentNode) document.head.appendChild(themeStyle);
-        if (customStyle && !customStyle.parentNode) document.head.appendChild(customStyle);
-        syncAdoptedSheets();
+        if (!isPlayPage()) {
+          if (themeStyle && !themeStyle.parentNode) document.head.appendChild(themeStyle);
+          if (customStyle && !customStyle.parentNode) document.head.appendChild(customStyle);
+          syncAdoptedSheets();
+        }
+        if (perfActive && perfStyle && !perfStyle.parentNode) document.head.appendChild(perfStyle);
         applying = false;
       }
-      if (addedSomething || needsEnsure) defer(function(){ moveCustomStyleToEnd(); syncAdoptedSheets(); });
+      if (addedSomething || needsEnsure) defer(function () {
+        if (!isPlayPage()) { moveCustomStyleToEnd(); syncAdoptedSheets(); }
+        if (perfActive && perfStyle && perfStyle.parentNode && document.head && perfStyle.parentNode !== document.head) {
+          document.head.appendChild(perfStyle);
+        }
+      });
     });
     headObserver.observe(document.head, { childList: true });
   }
@@ -789,6 +892,7 @@
       updateMetaColor(desiredTheme());
       updateClassicRail();
       stripProfileThemes();
+      applyPerfMode();
       injectSettingsEntry();
       applyI18n();
     }

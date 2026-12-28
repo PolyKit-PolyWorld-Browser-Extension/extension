@@ -112,6 +112,7 @@
       reduceEffects: typeof raw.reduceEffects === 'boolean' ? raw.reduceEffects : defaults.reduceEffects,
       highlightBlockedWords: typeof raw.highlightBlockedWords === 'boolean' ? raw.highlightBlockedWords : defaults.highlightBlockedWords,
       hideProfileThemes: typeof raw.hideProfileThemes === 'boolean' ? raw.hideProfileThemes : defaults.hideProfileThemes,
+      webPlayPerformance: typeof raw.webPlayPerformance === 'boolean' ? raw.webPlayPerformance : defaults.webPlayPerformance,
       language: languages.indexOf(raw.language) > -1 ? raw.language : (defaults.language || 'en-US'),
       customCSS: typeof raw.customCSS === 'string' ? raw.customCSS.slice(0, 20000) : ''
     };

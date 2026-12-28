@@ -293,6 +293,7 @@
 
   PolyKit.LANGUAGES = [
     { id: 'en-US', name: 'English (US)' },
+    { id: 'en-GB', name: 'English (UK/Australia/Canada)' },
     { id: 'es', name: 'Español' },
     { id: 'de', name: 'Deutsch' }
   ];
@@ -315,9 +316,106 @@
     compact: false,
     reduceEffects: false,
     highlightBlockedWords: true,
-    hideProfileThemes: false,
-    language: 'en-US',
-    customCSS: ''
+  hideProfileThemes: false,
+  webPlayPerformance: false,
+  language: 'en-US',
+  customCSS: ''
+  };
+
+  var BRITISH_SPELLINGS = [
+    ['airplane','aeroplane'],['airplanes','aeroplanes'],
+    ['aluminum','aluminium'],
+    ['armor','armour'],['armored','armoured'],['armoring','armouring'],
+    ['artifact','artefact'],['artifacts','artefacts'],
+    ['behavior','behaviour'],['behaviors','behaviours'],['behavioral','behavioural'],
+    ['canceled','cancelled'],['canceling','cancelling'],
+    ['catalog','catalogue'],['catalogs','catalogues'],
+    ['center','centre'],['centered','centred'],['centers','centres'],['centering','centring'],
+    ['color','colour'],['colored','coloured'],['coloring','colouring'],['colors','colours'],['colorful','colourful'],
+    ['cozy','cosy'],
+    ['customize','customise'],['customized','customised'],['customizer','customiser'],['customizing','customising'],['customization','customisation'],
+    ['defense','defence'],
+    ['dialog','dialogue'],['dialogs','dialogues'],
+    ['donut','doughnut'],['donuts','doughnuts'],
+    ['enroll','enrol'],['enrollment','enrolment'],['enrollments','enrolments'],
+    ['favorite','favourite'],['favorites','favourites'],['favorited','favourited'],
+    ['fiber','fibre'],['fibers','fibres'],
+    ['flavor','flavour'],['flavors','flavours'],['flavored','flavoured'],
+    ['fueling','fuelling'],['fueled','fuelled'],
+    ['fulfill','fulfil'],['fulfillment','fulfilment'],
+    ['gray','grey'],['grays','greys'],
+    ['honor','honour'],['honors','honours'],['honored','honoured'],['honoring','honouring'],
+    ['humor','humour'],
+    ['jewelry','jewellery'],
+    ['judgment','judgement'],
+    ['labor','labour'],['labors','labours'],
+    ['liter','litre'],['liters','litres'],
+    ['luster','lustre'],
+    ['maneuver','manoeuvre'],['maneuvers','manoeuvres'],
+    ['meager','meagre'],
+    ['meter','metre'],['meters','metres'],
+    ['modeling','modelling'],['modeled','modelled'],
+    ['mold','mould'],['molds','moulds'],
+    ['mom','mum'],['moms','mums'],
+    ['mustache','moustache'],
+    ['neighbor','neighbour'],['neighbors','neighbours'],['neighborhood','neighbourhood'],
+    ['organize','organise'],['organized','organised'],['organizer','organiser'],['organizing','organising'],['organization','organisation'],['organizations','organisations'],
+    ['pajamas','pyjamas'],
+    ['parlor','parlour'],
+    ['personalize','personalise'],['personalized','personalised'],['personalizing','personalising'],
+    ['plow','plough'],
+    ['realize','realise'],['realized','realised'],['realizing','realising'],
+    ['recognize','recognise'],['recognized','recognised'],['recognizing','recognising'],
+    ['rumor','rumour'],['rumors','rumours'],
+    ['saber','sabre'],
+    ['savior','saviour'],
+    ['savory','savoury'],
+    ['signaled','signalled'],['signaling','signalling'],
+    ['skeptic','sceptic'],['skeptical','sceptical'],
+    ['skillful','skilful'],
+    ['smolder','smoulder'],
+    ['somber','sombre'],
+    ['specialty','speciality'],
+    ['specter','spectre'],
+    ['sulfur','sulphur'],
+    ['theater','theatre'],['theaters','theatres'],
+    ['traveler','traveller'],['traveling','travelling'],['traveled','travelled'],
+    ['tumor','tumour'],['tumors','tumours'],
+    ['vigor','vigour'],
+    ['woolen','woollen'],
+    ['yogurt','yoghurt']
+  ];
+
+  var BRITISH_RE = null;
+  var BRITISH_MAP = null;
+  function buildBritish() {
+    if (BRITISH_RE) return;
+    BRITISH_MAP = Object.create(null);
+    var words = [];
+    for (var i = 0; i < BRITISH_SPELLINGS.length; i++) {
+      var us = BRITISH_SPELLINGS[i][0];
+      var uk = BRITISH_SPELLINGS[i][1];
+      BRITISH_MAP[us.toLowerCase()] = uk;
+      words.push(us.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    }
+    words.sort(function (a, b) { return b.length - a.length; });
+    BRITISH_RE = new RegExp('\\b(' + words.join('|') + ')\\b', 'gi');
+  }
+  function matchCase(source, replacement) {
+    if (!source) return replacement;
+    if (source.toUpperCase() === source) return replacement.toUpperCase();
+    if (source.charAt(0).toUpperCase() === source.charAt(0) && source.slice(1).toLowerCase() === source.slice(1)) {
+      return replacement.charAt(0).toUpperCase() + replacement.slice(1);
+    }
+    return replacement;
+  }
+  PolyKit.toBritishSpelling = function (text) {
+    if (!text || typeof text !== 'string') return text;
+    buildBritish();
+    return text.replace(BRITISH_RE, function (m) {
+      var uk = BRITISH_MAP[m.toLowerCase()];
+      return uk ? matchCase(m, uk) : m;
+    });
   };
 
   PolyKit.getPreset = function (id) {

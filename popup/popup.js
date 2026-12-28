@@ -24,7 +24,9 @@
 
   function t(msg) {
     var map = UI_I18N[settings.language] || null;
-    return (map && map[msg]) ? map[msg] : msg;
+    if (map && map[msg]) return map[msg];
+    if ((settings.language || 'en-US') === 'en-GB' && PolyKit.toBritishSpelling) return PolyKit.toBritishSpelling(msg);
+    return msg;
   }
 
   function setStatus(message) {
@@ -60,6 +62,8 @@
       'Bold text': 'Texto en negrita', 'Compact navigation': 'Navegación compacta', 'Reduce seasonal effects': 'Reducir efectos de temporada',
       'Utilities': 'Utilidades', 'Language': 'Idioma', 'Experimental': 'Experimental', 'Highlight blocked words in red': 'Resaltar palabras bloqueadas en rojo',
       'Hide custom profile themes': 'Ocultar temas de perfil personalizados',
+      'Performance mode on web play': 'Modo de rendimiento en juego web',
+      'On /play/ pages: hides page chrome, reduces effects, caps FPS to 30, and limits resolution to 720p.': 'En páginas /play/: oculta la interfaz, reduce efectos, limita a 30 FPS y a resolución 720p.',
       'Custom CSS': 'CSS personalizado', 'Advanced': 'Avanzado',
       'Applied only on polyworld.games. Changes save automatically.': 'Se aplica solo en polyworld.games. Los cambios se guardan automáticamente.',
       'Open PolyWorld ↗': 'Abrir PolyWorld ↗', 'Reset': 'Restablecer', 'Ready': 'Listo',
@@ -75,12 +79,22 @@
       'Bold text': 'Fetter Text', 'Compact navigation': 'Kompakte Navigation', 'Reduce seasonal effects': 'Saisonale Effekte reduzieren',
       'Utilities': 'Werkzeuge', 'Language': 'Sprache', 'Experimental': 'Experimentell', 'Highlight blocked words in red': 'Blockierte Wörter rot markieren',
       'Hide custom profile themes': 'Benutzerdefinierte Profilthemen ausblenden',
+      'Performance mode on web play': 'Leistungsmodus beim Webspielen',
+      'On /play/ pages: hides page chrome, reduces effects, caps FPS to 30, and limits resolution to 720p.': 'Auf /play/-Seiten: blendet Seiten-UI aus, reduziert Effekte, begrenzt auf 30 FPS und 720p.',
       'Custom CSS': 'Benutzerdefiniertes CSS', 'Advanced': 'Erweitert',
       'Applied only on polyworld.games. Changes save automatically.': 'Gilt nur auf polyworld.games. Änderungen werden automatisch gespeichert.',
       'Open PolyWorld ↗': 'PolyWorld öffnen ↗', 'Reset': 'Zurücksetzen', 'Ready': 'Bereit',
       'Saving…': 'Speichern…', 'Saved — open PolyWorld tabs update': 'Gespeichert — offene PolyWorld-Tabs werden aktualisiert'
     }
   };
+
+  function localizeText(text) {
+    var lang = settings.language || 'en-US';
+    var map = UI_I18N[lang] || null;
+    if (map && map[text]) return map[text];
+    if (lang === 'en-GB' && PolyKit.toBritishSpelling) return PolyKit.toBritishSpelling(text);
+    return text;
+  }
 
   function applyPopupI18n() {
     var lang = settings.language || 'en-US';
@@ -93,9 +107,9 @@
         if (node.tagName === 'LABEL' && node.getAttribute('for') === 'language') {
           var badge = node.querySelector('.pk-badge-exp');
           if (!node.dataset.pkI18n) node.dataset.pkI18n = 'Language';
-          var base = (map && map[node.dataset.pkI18n]) ? map[node.dataset.pkI18n] : node.dataset.pkI18n;
+          var base = localizeText(node.dataset.pkI18n);
           node.childNodes[0].textContent = base + ' ';
-          if (badge) { badge.textContent = (map && map['Experimental']) ? map['Experimental'] : 'Experimental'; }
+          if (badge) { badge.textContent = localizeText('Experimental'); }
           return;
         }
         // handle <summary>Custom CSS <span>Advanced</span></summary>
@@ -110,13 +124,11 @@
           }
           if (textNode) {
             if (!node.dataset.pkI18n) node.dataset.pkI18n = textNode.textContent.trim();
-            var orig = node.dataset.pkI18n;
-            textNode.textContent = ((map && map[orig]) ? map[orig] : orig) + ' ';
+            textNode.textContent = localizeText(node.dataset.pkI18n) + ' ';
           }
           if (span) {
             if (!span.dataset.pkI18n) span.dataset.pkI18n = span.textContent.trim();
-            var sorig = span.dataset.pkI18n;
-            span.textContent = (map && map[sorig]) ? map[sorig] : sorig;
+            span.textContent = localizeText(span.dataset.pkI18n);
           }
           return;
         }
@@ -128,14 +140,13 @@
       if (node.id === 'fontScaleOut' || node.id === 'radiusOut' || node.id === 'saveStatus') return;
       if (node.closest('#presetGrid')) return;
       if (node.closest('#font') || node.closest('#language')) return;
-      if (map && map[original]) node.textContent = map[original];
-      else node.textContent = original;
+      node.textContent = localizeText(original);
     });
     var brand = document.querySelector('.pk-brand p');
     if (brand) {
       var o = brand.dataset.pkI18n || brand.textContent.trim();
       brand.dataset.pkI18n = o;
-      brand.textContent = (map && map[o]) ? map[o] : o;
+      brand.textContent = localizeText(o);
     }
   }
 
@@ -187,6 +198,7 @@
     el('reduceEffects').checked = settings.reduceEffects;
     el('highlightBlockedWords').checked = settings.highlightBlockedWords;
     el('hideProfileThemes').checked = settings.hideProfileThemes;
+    if (el('webPlayPerformance')) el('webPlayPerformance').checked = !!settings.webPlayPerformance;
     if (el('language')) el('language').value = settings.language || 'en-US';
     applyPopupI18n();
     if (document.activeElement !== el('customCSS')) el('customCSS').value = settings.customCSS;
@@ -350,6 +362,13 @@
       settings.hideProfileThemes = el('hideProfileThemes').checked;
       persist(0);
     });
+
+    if (el('webPlayPerformance')) {
+      el('webPlayPerformance').addEventListener('change', function () {
+        settings.webPlayPerformance = el('webPlayPerformance').checked;
+        persist(0);
+      });
+    }
 
     if (el('language')) {
       el('language').addEventListener('change', function () {
