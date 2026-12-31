@@ -397,54 +397,84 @@
     }
   }
 
-  // --- Site translation (English default) ---
-  var I18N = {
-    es: {
-      'Home': 'Inicio', 'Games': 'Juegos', 'Catalog': 'Catálogo', 'Forum': 'Foro', 'Forums': 'Foros',
-      'Store': 'Tienda', 'Avatar': 'Avatar', 'Profile': 'Perfil', 'Settings': 'Configuración',
-      'Search': 'Buscar', 'Messages': 'Mensajes', 'Notifications': 'Notificaciones', 'Friends': 'Amigos',
-      'Groups': 'Grupos', 'Group': 'Grupo', 'Inventory': 'Inventario', 'Trade': 'Intercambiar',
-      'Trades': 'Intercambios', 'Money': 'Dinero', 'Currency': 'Moneda', 'Balance': 'Saldo',
-      'Buy': 'Comprar', 'Sell': 'Vender', 'Send': 'Enviar', 'Save': 'Guardar', 'Cancel': 'Cancelar',
-      'Close': 'Cerrar', 'Open': 'Abrir', 'Edit': 'Editar', 'Delete': 'Eliminar', 'Create': 'Crear',
-      'Join': 'Unirse', 'Leave': 'Salir', 'Play': 'Jugar', 'Stop': 'Detener', 'Continue': 'Continuar',
-      'Back': 'Atrás', 'Next': 'Siguiente', 'Previous': 'Anterior', 'Submit': 'Enviar',
-      'Log In': 'Iniciar sesión', 'Log Out': 'Cerrar sesión', 'Sign In': 'Iniciar sesión', 'Sign Up': 'Registrarse',
-      'Username': 'Nombre de usuario', 'Password': 'Contraseña', 'Email': 'Correo electrónico',
-      'Description': 'Descripción', 'About': 'Acerca de', 'Help': 'Ayuda', 'Rules': 'Reglas',
-      'Report': 'Reportar', 'Share': 'Compartir', 'Reply': 'Responder', 'Posts': 'Publicaciones',
-      'Post': 'Publicación', 'Comments': 'Comentarios', 'Comment': 'Comentario', 'View': 'Ver',
-      'Views': 'Vistas', 'Members': 'Miembros', 'Online': 'En línea', 'Offline': 'Desconectado',
-      'Playing': 'Jugando', 'Developing': 'Desarrollando', 'Loading...': 'Cargando...',
-      'Loading…': 'Cargando…', 'More': 'Más', 'Less': 'Menos', 'All': 'Todo', 'None': 'Ninguno',
-      'Yes': 'Sí', 'No': 'No', 'On': 'Activado', 'Off': 'Desactivado', 'Enabled': 'Activado', 'Disabled': 'Desactivado',
-      'Language': 'Idioma', 'Theme': 'Tema', 'Themes': 'Temas', 'Appearance': 'Apariencia',
-      'Chat': 'Chat', 'Vote': 'Votar', 'Search': 'Buscar'
-    },
-    de: {
-      'Home': 'Startseite', 'Games': 'Spiele', 'Catalog': 'Katalog', 'Forum': 'Forum', 'Forums': 'Foren',
-      'Store': 'Shop', 'Avatar': 'Avatar', 'Profile': 'Profil', 'Settings': 'Einstellungen',
-      'Search': 'Suchen', 'Messages': 'Nachrichten', 'Notifications': 'Benachrichtigungen', 'Friends': 'Freunde',
-      'Groups': 'Gruppen', 'Group': 'Gruppe', 'Inventory': 'Inventar', 'Trade': 'Handel',
-      'Trades': 'Handel', 'Money': 'Geld', 'Currency': 'Währung', 'Balance': 'Guthaben',
-      'Buy': 'Kaufen', 'Sell': 'Verkaufen', 'Send': 'Senden', 'Save': 'Speichern', 'Cancel': 'Abbrechen',
-      'Close': 'Schließen', 'Open': 'Öffnen', 'Edit': 'Bearbeiten', 'Delete': 'Löschen', 'Create': 'Erstellen',
-      'Join': 'Beitreten', 'Leave': 'Verlassen', 'Play': 'Spielen', 'Stop': 'Stopp', 'Continue': 'Weiter',
-      'Back': 'Zurück', 'Next': 'Weiter', 'Previous': 'Zurück', 'Submit': 'Absenden',
-      'Log In': 'Anmelden', 'Log Out': 'Abmelden', 'Sign In': 'Anmelden', 'Sign Up': 'Registrieren',
-      'Username': 'Benutzername', 'Password': 'Passwort', 'Email': 'E-Mail',
-      'Description': 'Beschreibung', 'About': 'Über', 'Help': 'Hilfe', 'Rules': 'Regeln',
-      'Report': 'Melden', 'Share': 'Teilen', 'Reply': 'Antworten', 'Posts': 'Beiträge',
-      'Post': 'Beitrag', 'Comments': 'Kommentare', 'Comment': 'Kommentar', 'View': 'Ansehen',
-      'Views': 'Aufrufe', 'Members': 'Mitglieder', 'Online': 'Online', 'Offline': 'Offline',
-      'Playing': 'Spielt', 'Developing': 'Entwickelt', 'Loading...': 'Lädt...',
-      'Loading…': 'Lädt…', 'More': 'Mehr', 'Less': 'Weniger', 'All': 'Alle', 'None': 'Keine',
-      'Yes': 'Ja', 'No': 'Nein', 'On': 'An', 'Off': 'Aus', 'Enabled': 'Aktiviert', 'Disabled': 'Deaktiviert',
-      'Language': 'Sprache', 'Theme': 'Thema', 'Themes': 'Themen', 'Appearance': 'Darstellung',
-      'Chat': 'Chat', 'Vote': 'Abstimmen', 'Search': 'Suchen'
-    }
-  };
+  // --- Secret location warning test button (/profile/215/) ---
+  // Never renders the warning on the website; it flags the toolbar extension menu
+  // to show #languagePingHint near the Language setting for 50 seconds.
+  var LOCATION_WARNING_TEST_KEY = 'polykit.testLocationWarningUntil';
+  var LOCATION_WARNING_DURATION_MS = 50000;
 
+  function ensureLocationWarningTestStyle() {
+    if (!document.head) return;
+    var styleEl = document.getElementById('pk-location-warning-test-style');
+    if (styleEl && styleEl.parentNode === document.head) return;
+    if (styleEl) styleEl.remove();
+    styleEl = document.createElement('style');
+    styleEl.id = 'pk-location-warning-test-style';
+    styleEl.textContent = [
+      'html body #pk-location-warning-test {',
+      '  position: relative !important; left: auto !important; right: auto !important; bottom: auto !important;',
+      '  clear: both !important; box-sizing: border-box !important; display: block !important;',
+      '  width: 100% !important; height: auto !important; max-width: none !important;',
+      '  margin: 0 !important; padding: 12px 16px 48px 16px !important;',
+      '  transform: none !important; z-index: 2 !important;',
+      '}',
+      '@media (min-width: 1180px) {',
+      '  html[data-polykit-mode="twenty-six-six"] body #pk-location-warning-test {',
+      '    padding: 12px calc(var(--pk-classic-rail, 300px) + 16px) 48px calc(var(--pk-classic-nav, 190px) + 16px) !important;',
+      '  }',
+      '}',
+      'html body #pk-location-warning-test-btn {',
+      '  display: inline-block !important; margin: 0 !important; padding: 3px 7px !important;',
+      '  font: 11px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif !important; font-weight: 500 !important;',
+      '  letter-spacing: normal !important; text-transform: none !important;',
+      '  border-radius: 4px !important; border: 1px solid var(--pw-line, #31363d) !important;',
+      '  background: var(--pw-panel, #1b1e22) !important; color: var(--pw-muted, #9aa3ad) !important;',
+      '  opacity: 0.85 !important; cursor: pointer !important;',
+      '}',
+      'html body #pk-location-warning-test-btn:hover { opacity: 1 !important; color: var(--pw-ink, #f2f4f6) !important; }'
+    ].join('\n');
+    document.head.appendChild(styleEl);
+  }
+
+  function isLocationWarningTestPage() {
+    return /^\/profile\/215\/?$/.test(location.pathname);
+  }
+
+  function updateLocationWarningTest() {
+    var existing = document.getElementById('pk-location-warning-test');
+    if (!settings.enabled || !isLocationWarningTestPage()) {
+      if (existing) existing.remove();
+      var styleEl = document.getElementById('pk-location-warning-test-style');
+      if (styleEl) styleEl.remove();
+      return;
+    }
+    if (!document.body) return;
+    ensureLocationWarningTestStyle();
+    if (existing && existing.parentNode === document.body && document.getElementById('pk-location-warning-test-btn')) return;
+    if (existing) existing.remove();
+
+    var wrap = document.createElement('div');
+    wrap.id = 'pk-location-warning-test';
+
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'pk-location-warning-test-btn';
+    btn.textContent = 'test location warning';
+    btn.addEventListener('click', function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!ext || !ext.storage || !ext.storage.local || !ext.storage.local.set) return;
+      var payload = {};
+      payload[LOCATION_WARNING_TEST_KEY] = Date.now() + LOCATION_WARNING_DURATION_MS;
+      try { ext.storage.local.set(payload, function () {}); } catch (e) {}
+    });
+
+    wrap.appendChild(btn);
+    document.body.appendChild(wrap);
+  }
+
+  // --- Site translation ---
+  // es/de/tr/pt/pt-BR go through the LibreTranslate API; en-GB stays local (spelling only).
   function toBritishSpelling(text) {
     return PolyKit.toBritishSpelling ? PolyKit.toBritishSpelling(text) : text;
   }
@@ -452,30 +482,113 @@
   var i18nOriginals = new WeakMap();
   var i18nAttrOriginals = new WeakMap();
   var i18nObserver = null;
-  var i18nApplying = false;
+  var i18nApplying = 0;
   var i18nPending = false;
-  var i18nLastLang = 'en-US';
+  var i18nFlushLang = null;
+  var i18nPendingNodes = [];
+  var i18nPendingAttrs = [];
+
+  function runWithI18nApplying(fn) {
+    i18nApplying++;
+    try { return fn(); }
+    finally {
+      // MutationObserver callbacks run as microtasks after DOM writes, so the
+      // guard is released on a later microtask rather than synchronously.
+      Promise.resolve().then(function () { i18nApplying = Math.max(0, i18nApplying - 1); });
+    }
+  }
 
   function getI18nLang() {
     return settings && settings.enabled && !isPlayPage() ? (settings.language || 'en-US') : 'en-US';
   }
 
-  function getI18nMap() {
-    var lang = getI18nLang();
-    return I18N[lang] || null;
-  }
-
   function isI18nActive() {
     var lang = getI18nLang();
-    return !!(I18N[lang] || lang === 'en-GB');
+    return lang === 'en-GB' || !!PolyKit.apiTargetFor(lang);
   }
 
   function shouldSkipI18nNode(node) {
     if (!node || !node.parentElement) return true;
     var el = node.parentElement;
-    if (el.closest('#pk-settings-entry, #pk-settings-frame, #pk-classic-rail, #polykit-theme, #polykit-custom, script, style, noscript, textarea, input, code, pre')) return true;
+    if (el.closest('#pk-settings-entry, #pk-settings-frame, #pk-classic-rail, #pk-location-warning-test, #polykit-theme, #polykit-custom, script, style, noscript, textarea, input, code, pre')) return true;
     if (el.isContentEditable) return true;
     return false;
+  }
+
+  function withTranslatedValue(original, translated) {
+    if (!translated || translated === original) return original;
+    var trimmed = original.trim();
+    if (!trimmed) return original;
+    if (original === trimmed) return translated;
+    return original.replace(trimmed, function () { return translated; });
+  }
+
+  function resetI18nQueue(lang) {
+    if (i18nFlushLang !== lang) {
+      i18nFlushLang = lang;
+      i18nPendingNodes = [];
+      i18nPendingAttrs = [];
+    }
+  }
+
+  function queueI18nNode(node, original, lang) {
+    resetI18nQueue(lang);
+    i18nPendingNodes.push({ node: node, original: original });
+  }
+
+  function queueI18nAttr(el, attr, original, lang) {
+    resetI18nQueue(lang);
+    i18nPendingAttrs.push({ el: el, attr: attr, original: original });
+  }
+
+  function flushI18nApi(lang) {
+    if (!PolyKit.apiTargetFor(lang) || i18nFlushLang !== lang) return;
+    var nodes = i18nPendingNodes;
+    var attrs = i18nPendingAttrs;
+    i18nPendingNodes = [];
+    i18nPendingAttrs = [];
+
+    var strings = [];
+    var seen = Object.create(null);
+    function add(text) {
+      if (!PolyKit.isTranslatableText(text)) return;
+      var trimmed = text.trim();
+      if (seen[trimmed]) return;
+      if (PolyKit.getApiTranslation(trimmed, lang)) return;
+      seen[trimmed] = true;
+      strings.push(trimmed);
+    }
+    nodes.forEach(function (entry) { add(entry.original); });
+    attrs.forEach(function (entry) { add(entry.original); });
+    if (!strings.length) return;
+
+    PolyKit.translateStrings(strings, lang).then(function (map) {
+      if (getI18nLang() !== lang) return;
+      var missing = 0;
+      runWithI18nApplying(function () {
+        nodes.forEach(function (entry) {
+          if (!i18nOriginals.has(entry.node) || i18nOriginals.get(entry.node) !== entry.original) return;
+          var translated = map[entry.original.trim()] || PolyKit.getApiTranslation(entry.original.trim(), lang);
+          if (!translated) { missing++; return; }
+          var next = withTranslatedValue(entry.original, translated);
+          if (entry.node.nodeValue !== next) entry.node.nodeValue = next;
+        });
+        attrs.forEach(function (entry) {
+          var originals = i18nAttrOriginals.get(entry.el);
+          if (!originals || originals[entry.attr] !== entry.original) return;
+          var translated = map[entry.original.trim()] || PolyKit.getApiTranslation(entry.original.trim(), lang);
+          if (!translated) { missing++; return; }
+          var next = withTranslatedValue(entry.original, translated);
+          if (entry.el.getAttribute(entry.attr) !== next) entry.el.setAttribute(entry.attr, next);
+        });
+      });
+      // If some strings were left untranslated (cap/cooldown), retry later.
+      if (missing && getI18nLang() === lang) {
+        setTimeout(function () {
+          if (getI18nLang() === lang && isI18nActive()) scheduleI18n();
+        }, 4000);
+      }
+    }).catch(function () {});
   }
 
   function translateTextNode(node) {
@@ -484,71 +597,86 @@
     if (!i18nOriginals.has(node)) i18nOriginals.set(node, original);
 
     var lang = getI18nLang();
-    var map = getI18nMap();
-    if (!map && lang !== 'en-GB') {
-      if (node.nodeValue !== original) node.nodeValue = original;
-      return;
-    }
-    if (shouldSkipI18nNode(node)) {
+    if (!isI18nActive() || shouldSkipI18nNode(node)) {
       if (node.nodeValue !== original) node.nodeValue = original;
       return;
     }
 
     var next = original;
-    if (map) {
-      var trimmed = original.trim();
-      if (trimmed && trimmed.length <= 40) {
-        var replacement = map[trimmed];
-        if (replacement) next = original.replace(trimmed, replacement);
-      }
-    } else if (lang === 'en-GB') {
+    if (lang === 'en-GB') {
       next = toBritishSpelling(original);
+    } else {
+      var trimmed = original.trim();
+      var cached = PolyKit.getApiTranslation(trimmed, lang);
+      if (cached) {
+        next = withTranslatedValue(original, cached);
+      } else if (PolyKit.isTranslatableText(trimmed)) {
+        if (node.nodeValue !== original) node.nodeValue = original;
+        queueI18nNode(node, original, lang);
+        return;
+      }
     }
 
     if (node.nodeValue !== next) node.nodeValue = next;
+  }
+
+  function translateElementAttrs(el, lang, apiLang) {
+    var tag = el.tagName;
+    if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT' || tag === 'TEXTAREA' || tag === 'CODE' || tag === 'PRE') return;
+    if (el.closest && el.closest('#pk-settings-entry, #pk-settings-frame, #pk-classic-rail, #pk-location-warning-test, #polykit-theme, #polykit-custom')) return;
+    if (el.isContentEditable) return;
+    var attrs = ['placeholder', 'title', 'aria-label', 'value'];
+    var originals = i18nAttrOriginals.get(el);
+    if (!originals) { originals = {}; i18nAttrOriginals.set(el, originals); }
+    for (var ai = 0; ai < attrs.length; ai++) {
+      var attr = attrs[ai];
+      if (attr === 'value' && tag !== 'INPUT' && tag !== 'BUTTON') continue;
+      if (!el.hasAttribute(attr)) continue;
+      var v = el.getAttribute(attr);
+      if (!(attr in originals)) originals[attr] = v;
+      var ov = originals[attr];
+      var next = ov;
+      if (lang === 'en-GB' && ov) {
+        next = toBritishSpelling(ov);
+      } else if (apiLang && ov) {
+        var trimmedAttr = ov.trim();
+        var cachedAttr = PolyKit.getApiTranslation(trimmedAttr, lang);
+        if (cachedAttr) {
+          next = withTranslatedValue(ov, cachedAttr);
+        } else if (PolyKit.isTranslatableText(trimmedAttr)) {
+          if (el.getAttribute(attr) !== ov) el.setAttribute(attr, ov);
+          queueI18nAttr(el, attr, ov, lang);
+          continue;
+        }
+      }
+      if (el.getAttribute(attr) !== next) el.setAttribute(attr, next);
+    }
   }
 
   function translateTree(rootNode) {
     if (!rootNode) return;
     if (rootNode.nodeType === 3) { translateTextNode(rootNode); return; }
     if (rootNode.nodeType !== 1 && rootNode.nodeType !== 9 && rootNode.nodeType !== 11) return;
-    if (rootNode.nodeType === 1) {
-      var tag = rootNode.tagName;
-      if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT' || tag === 'TEXTAREA' || tag === 'CODE' || tag === 'PRE') return;
-      if (rootNode.id === 'pk-settings-frame' || rootNode.id === 'pk-classic-rail') return;
-      // translate simple attributes
-      var map = getI18nMap();
-      var lang = getI18nLang();
-      var attrs = ['placeholder', 'title', 'aria-label', 'value'];
-      var originals = i18nAttrOriginals.get(rootNode);
-      if (!originals) { originals = {}; i18nAttrOriginals.set(rootNode, originals); }
-      for (var ai = 0; ai < attrs.length; ai++) {
-        var attr = attrs[ai];
-        if (attr === 'value' && tag !== 'INPUT' && tag !== 'BUTTON') continue;
-        if (!rootNode.hasAttribute(attr)) continue;
-        var v = rootNode.getAttribute(attr);
-        if (!(attr in originals)) originals[attr] = v;
-        var ov = originals[attr];
-        var next = ov;
-        if (map && ov && map[ov.trim()]) next = map[ov.trim()];
-        else if (lang === 'en-GB' && ov) next = toBritishSpelling(ov);
-        if (rootNode.getAttribute(attr) !== next) rootNode.setAttribute(attr, next);
-      }
-    }
-    var walker = document.createTreeWalker(rootNode, NodeFilter.SHOW_TEXT, null);
+    var lang = getI18nLang();
+    var apiLang = PolyKit.apiTargetFor(lang);
+    if (apiLang) resetI18nQueue(lang);
+
+    if (rootNode.nodeType === 1) translateElementAttrs(rootNode, lang, apiLang);
+    var walker = document.createTreeWalker(rootNode, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, null);
     var n; var count = 0;
     while ((n = walker.nextNode())) {
-      translateTextNode(n);
+      if (n.nodeType === 1) translateElementAttrs(n, lang, apiLang);
+      else translateTextNode(n);
       if (++count > 4000) break; // safety cap per pass
     }
+    if (apiLang) flushI18nApi(lang);
   }
 
   function applyI18n() {
     if (!document.body) return;
-    if (i18nApplying) return;
-    i18nApplying = true;
-    try { translateTree(document.body); } catch (e) {}
-    i18nApplying = false;
+    runWithI18nApplying(function () {
+      try { translateTree(document.body); } catch (e) {}
+    });
   }
 
   function scheduleI18n() {
@@ -557,25 +685,29 @@
     setTimeout(function () {
       i18nPending = false;
       if (isI18nActive()) applyI18n();
-    }, 250);
+    }, 600);
   }
 
   function setupI18nObserver() {
     if (i18nObserver || !document.body) return;
     i18nObserver = new MutationObserver(function (records) {
-      if (i18nApplying) return;
-      if (!isI18nActive()) return;
+      if (i18nApplying || !isI18nActive()) return;
       for (var i = 0; i < records.length; i++) {
         var r = records[i];
         if (r.type === 'characterData') {
           // Site updated this text node; treat current value as the new original.
           i18nOriginals.delete(r.target);
-          i18nApplying = true;
-          try { translateTextNode(r.target); } catch (e) {}
-          i18nApplying = false;
-          continue;
+          if (getI18nLang() === 'en-GB') {
+            runWithI18nApplying(function () {
+              try { translateTextNode(r.target); } catch (e) {}
+            });
+          } else {
+            scheduleI18n();
+          }
+        } else if (r.addedNodes && r.addedNodes.length) {
+          scheduleI18n();
+          return;
         }
-        if (r.addedNodes && r.addedNodes.length) { scheduleI18n(); return; }
       }
     });
     i18nObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
@@ -673,6 +805,26 @@
     }
   }
 
+  function syncFontLink() {
+    var existing = document.getElementById('polykit-font-link');
+    var wanted = '';
+    if (settings.enabled && !isPlayPage()) {
+      var font = PolyKit.getFont(settings.font, settings.customFontName);
+      if (font && font.google) wanted = 'https://fonts.googleapis.com/css2?family=' + font.google + '&display=swap';
+    }
+    if (!wanted) {
+      if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+      return;
+    }
+    if (existing && existing.getAttribute('href') === wanted) return;
+    if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+    var link = document.createElement('link');
+    link.id = 'polykit-font-link';
+    link.rel = 'stylesheet';
+    link.href = wanted;
+    (document.head || document.documentElement).appendChild(link);
+  }
+
   function applyStored(value) {
     var previousMode = settings.mode;
     settings = PolyKit.normalizeSettings(value);
@@ -693,7 +845,9 @@
       setSheetCSS('custom', '');
       if (themeStyle) themeStyle.textContent = '';
       if (customStyle) customStyle.textContent = '';
+      syncFontLink();
       updateClassicRail();
+      updateLocationWarningTest();
       applyPerfMode();
       applyI18n();
       applying = false;
@@ -737,7 +891,9 @@
     moveCustomStyleToEnd();
     syncAdoptedSheets();
     updateMetaColor(desiredTheme());
+    syncFontLink();
     updateClassicRail();
+    updateLocationWarningTest();
     stripProfileThemes();
     applyPerfMode();
     applyI18n();
@@ -839,6 +995,8 @@
       // Defer to allow the page to render its settings content
       setTimeout(injectSettingsEntry, 50);
       setTimeout(injectSettingsEntry, 400);
+      setTimeout(updateLocationWarningTest, 50);
+      setTimeout(updateLocationWarningTest, 400);
     }
     window.addEventListener('popstate', check);
     try {
@@ -847,7 +1005,7 @@
       history.pushState = function () { var r = push.apply(this, arguments); check(); return r; };
       history.replaceState = function () { var r = replace.apply(this, arguments); check(); return r; };
     } catch (e) {}
-    setInterval(check, 1000);
+    setInterval(function () { check(); updateLocationWarningTest(); }, 1000);
   }
 
   function start() {
@@ -891,9 +1049,11 @@
       setupProfileThemeObserver();
       updateMetaColor(desiredTheme());
       updateClassicRail();
+      syncFontLink();
       stripProfileThemes();
       applyPerfMode();
       injectSettingsEntry();
+      updateLocationWarningTest();
       applyI18n();
     }
 

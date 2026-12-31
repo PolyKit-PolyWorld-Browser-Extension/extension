@@ -6,7 +6,7 @@
   <title>PolyKit</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Londrina+Solid:wght@300;400;900&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
@@ -83,6 +83,17 @@
         <label for="font">Font</label>
         <select id="font"></select>
       </div>
+      <div id="customFontSection" hidden>
+        <div class="pk-field">
+          <label for="customFontName">Imported font name</label>
+          <input type="text" id="customFontName" maxlength="80" placeholder="My Custom Font" spellcheck="false">
+        </div>
+        <div style="margin:6px 2px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+          <input type="file" id="customFontFile" accept=".ttf,.otf,.woff,.woff2,font/*" style="max-width:200px;font-size:11px;color:var(--pk-ui-text);">
+          <button type="button" class="pk-text-btn" id="clearCustomFont">Clear file</button>
+        </div>
+        <p class="pk-hint">Import a .ttf, .otf, .woff, or .woff2 file (up to 2.5 MB), or enter a font family name to use an installed font. Stored locally on your device.</p>
+      </div>
       <div class="pk-field">
         <div class="pk-field-head">
           <label for="fontScale">Text size</label>
@@ -114,8 +125,12 @@
     <section class="pk-section">
       <h2>Utilities</h2>
       <div class="pk-field">
-        <label for="language">Language <span class="pk-badge-exp">Experimental</span></label>
+        <label for="language">Language</label>
         <select id="language"></select>
+      </div>
+      <p class="pk-hint" id="languagePingHint" hidden>Our translation server is in the US, so you may experience higher ping outside the US.</p>
+      <div style="margin:6px 2px 0;">
+        <button type="button" class="pk-text-btn" id="resetTranslationCache">Reset translation cache</button>
       </div>
       <label class="pk-check" for="highlightBlockedWords">
         <input type="checkbox" id="highlightBlockedWords">
@@ -147,6 +162,7 @@
 
   <script src="../shared/presets.js"></script>
   <script src="../shared/theme.js"></script>
+  <script src="../shared/translate.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

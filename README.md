@@ -10,7 +10,7 @@ PolyKit is an unofficial, independent project and is not affiliated with or endo
 - 10 ready-made themes: PolyWorld, Midnight, Sunset, Ocean, Lavender, Cherry, Mint, Gold, Mono and Cyberpunk.
 - Light, dark, match-the-site, or follow your system appearance — plus an optional **Twenty Six Point Six** classic wide layout that works with any of them.
 - Accent, background, panel and text colors.
-- Font family, text size and corner radius.
+- Font family (including **Londrina Solid** and custom imported `.ttf` / `.otf` / `.woff` / `.woff2` files or installed font names), text size and corner radius.
 - Compact navigation and reduced seasonal effects.
 - Custom CSS for anything else, injected only on PolyWorld pages.
 
@@ -56,9 +56,10 @@ MacBlue from Dec 13: its on the Firefox Web Store! yippie! https://addons.mozill
 
 ## Notes
 
-- No background service worker, remote code, analytics or network requests: the extension only reads/writes its own settings and injects styles into PolyWorld pages.
-- Permissions are limited to `storage` and access to `polyworld.games`; there is no `tabs` or `activeTab` permission. Open PolyWorld tabs pick up changes through storage events.
+- No background service worker, remote code or analytics. When the language is set to Español, Deutsch, Türkçe, Português or Português (Brasil), short English UI strings are translated through the LibreTranslate-compatible API at `translate.polykit.dev` (host permission required). English (US) and British English stay fully local — British English uses a built-in spelling list and never calls the API. Because the translation server is in the US, the toolbar extension menu shows a higher-ping warning near the Language setting when a translated language is selected and the user appears to be outside the US (detected locally from time zone/locale, with no extra network requests). It never appears on the website itself.
+- Permissions are limited to `storage`, access to `polyworld.games`, and `translate.polykit.dev`; there is no `tabs` or `activeTab` permission. Open PolyWorld tabs pick up changes through storage events.
 - Custom CSS is local user input and can override any PolyKit setting. Use the **Reset** button in the popup to start over.
+- Custom font files are read locally and stored in `storage.local` (never uploaded). Selecting **Londrina Solid** loads its font stylesheet from Google Fonts (`fonts.googleapis.com` / `fonts.gstatic.com`) via a `<link>` tag in the page; the default font (Archivo Black / Work Sans) in the popup already loads from Google Fonts too.
 - Store-ready listing copy and permission justifications are in `STORE_LISTING.md`.
 
 

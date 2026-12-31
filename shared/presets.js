@@ -288,6 +288,13 @@
       name: 'Serif',
       display: 'Georgia, "Times New Roman", serif',
       body: 'Georgia, "Times New Roman", serif'
+    },
+    {
+      id: 'londrina',
+      name: 'Londrina Solid',
+      display: '"Londrina Solid", "Archivo Black", "Arial Black", sans-serif',
+      body: '"Londrina Solid", "Work Sans", "Segoe UI", sans-serif',
+      google: 'Londrina+Solid:wght@300;400;900'
     }
   ];
 
@@ -295,7 +302,10 @@
     { id: 'en-US', name: 'English (US)' },
     { id: 'en-GB', name: 'English (UK/Australia/Canada)' },
     { id: 'es', name: 'Español' },
-    { id: 'de', name: 'Deutsch' }
+    { id: 'de', name: 'Deutsch' },
+    { id: 'tr', name: 'Türkçe' },
+    { id: 'pt', name: 'Português' },
+    { id: 'pt-BR', name: 'Português (Brasil)' }
   ];
 
   PolyKit.DEFAULT_SETTINGS = {
@@ -311,6 +321,8 @@
     },
     radius: 6,
     font: 'default',
+    customFontName: '',
+    customFontData: '',
     fontScale: 1,
     boldText: false,
     compact: false,
@@ -425,7 +437,17 @@
     return PolyKit.PRESETS[0];
   };
 
-  PolyKit.getFont = function (id) {
+  PolyKit.getFont = function (id, customName) {
+    if (id === 'custom') {
+      var name = String(customName || 'Custom Font').replace(/["\\;\n\r{}]/g, '').trim() || 'Custom Font';
+      var quoted = '"' + name.replace(/"/g, '') + '"';
+      return {
+        id: 'custom',
+        name: name,
+        display: quoted + ', "Work Sans", "Segoe UI", sans-serif',
+        body: quoted + ', "Work Sans", "Segoe UI", sans-serif'
+      };
+    }
     for (var i = 0; i < PolyKit.FONTS.length; i += 1) {
       if (PolyKit.FONTS[i].id === id) return PolyKit.FONTS[i];
     }

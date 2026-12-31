@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "PolyKit",
   "short_name": "PolyKit",
-  "version": "1.5",
+  "version": "1.6",
   "description": "PolyKit — unofficial utility tools for polyworld.games",
   "browser_specific_settings": {
     "gecko": {
@@ -15,6 +15,9 @@
   },
   "permissions": [
     "storage"
+  ],
+  "host_permissions": [
+    "https://translate.polykit.dev/*"
   ],
   "action": {
     "default_popup": "popup/popup.html",
@@ -43,6 +46,7 @@
       "js": [
         "shared/presets.js",
         "shared/theme.js",
+        "shared/translate.js",
         "content/content.js",
         "content/profanity-filter.js"
       ],
@@ -70,6 +74,7 @@
         "popup/popup.js",
         "shared/presets.js",
         "shared/theme.js",
+        "shared/translate.js",
         "icons/*"
       ],
       "matches": [

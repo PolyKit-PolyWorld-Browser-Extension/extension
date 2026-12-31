@@ -11,7 +11,8 @@
   --pk-ui-swatch-border: rgba(255, 255, 255, 0.18);
   --pk-ui-logo-bg: rgba(255, 255, 255, 0.05);
   --pk-ui-switch-off: #3b4149;
-  --pk-ui-radius: 10px;
+  --pk-ui-radius: 6px;
+  --pk-ui-radius-sm: 3px;
 }
 
 :root[data-theme="light"] {
@@ -71,7 +72,7 @@ html.pk-embedded body {
 .pk-logo {
   width: 44px;
   height: 44px;
-  border-radius: 12px;
+  border-radius: var(--pk-ui-radius);
   background: var(--pk-ui-logo-bg);
 }
 
@@ -153,7 +154,7 @@ html.pk-embedded body {
 .pk-segment button {
   padding: 6px 2px;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--pk-ui-radius-sm);
   background: transparent;
   color: var(--pk-ui-muted);
   font: inherit;
@@ -196,7 +197,7 @@ html.pk-embedded body {
   min-width: 0;
   padding: 7px 8px;
   border: 1px solid var(--pk-ui-line);
-  border-radius: 8px;
+  border-radius: var(--pk-ui-radius-sm);
   background: var(--pk-ui-panel);
   color: var(--pk-ui-text);
   font: inherit;
@@ -252,7 +253,7 @@ input[type="color"] {
   height: 28px;
   padding: 2px;
   border: 1px solid var(--pk-ui-line);
-  border-radius: 7px;
+  border-radius: var(--pk-ui-radius-sm);
   background: var(--pk-ui-panel);
   cursor: pointer;
 }
@@ -263,7 +264,7 @@ textarea {
   width: 100%;
   padding: 7px 8px;
   border: 1px solid var(--pk-ui-line);
-  border-radius: 7px;
+  border-radius: var(--pk-ui-radius-sm);
   background: var(--pk-ui-panel);
   color: var(--pk-ui-text);
   font: inherit;
@@ -297,20 +298,6 @@ textarea:focus {
   font-size: 12px;
 }
 
-.pk-badge-exp {
-  display: inline-block;
-  margin-left: 6px;
-  padding: 2px 6px;
-  border-radius: 999px;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: #f6d47a;
-  background: rgba(246, 212, 122, 0.12);
-  border: 1px solid rgba(246, 212, 122, 0.35);
-  vertical-align: middle;
-}
 
 .pk-field-head {
   display: flex;

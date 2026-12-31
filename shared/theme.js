@@ -98,6 +98,15 @@
       colors[key] = isValidHex(rawColors[key]) ? normalizeHex(rawColors[key], '') : '';
     });
 
+    var customFontName = typeof raw.customFontName === 'string' ? raw.customFontName.slice(0, 80) : '';
+    var customFontData = '';
+    if (typeof raw.customFontData === 'string') {
+      var d = raw.customFontData;
+      if (/^data:(font\/|application\/(font|x-font|octet-stream))/i.test(d)) {
+        customFontData = d.slice(0, 3500000);
+      }
+    }
+
     return {
       enabled: typeof raw.enabled === 'boolean' ? raw.enabled : defaults.enabled,
       mode: modes.indexOf(raw.mode) > -1 ? raw.mode : (legacyClassic ? 'dark' : defaults.mode),
@@ -105,7 +114,9 @@
       preset: PolyKit.getPreset(raw.preset).id,
       colors: colors,
       radius: clampNumber(raw.radius, 0, 24, defaults.radius),
-      font: fonts.indexOf(raw.font) > -1 ? raw.font : defaults.font,
+      font: (raw.font === 'custom' || fonts.indexOf(raw.font) > -1) ? raw.font : defaults.font,
+      customFontName: customFontName,
+      customFontData: customFontData,
       fontScale: clampNumber(raw.fontScale, 0.1, 3, defaults.fontScale),
       boldText: typeof raw.boldText === 'boolean' ? raw.boldText : defaults.boldText,
       compact: typeof raw.compact === 'boolean' ? raw.compact : defaults.compact,
@@ -159,7 +170,7 @@
     var ownedInk = dark ? lighten(secondary, 0.16) : darken(secondary, 0.22);
 
     var wash = dark ? 0.18 : 0.12;
-    var font = PolyKit.getFont(normalized.font);
+    var font = PolyKit.getFont(normalized.font, normalized.customFontName);
 
     var tokens = {
       '--pw-lime': accent,
@@ -383,7 +394,22 @@
     var darkTokens = serializeTokens(resolveTheme(normalized, 'dark'));
     var scale = normalized.fontScale;
 
+    var customFontFace = '';
+    if (normalized.font === 'custom' && normalized.customFontData && normalized.customFontName) {
+      var safeName = String(normalized.customFontName).replace(/["\\;\n\r{}]/g, '').trim();
+      var data = String(normalized.customFontData);
+      if (safeName && /^data:/i.test(data)) {
+        var fmt = 'truetype';
+        if (/font\/woff2/i.test(data) || /woff2/i.test(safeName)) fmt = 'woff2';
+        else if (/font\/woff/i.test(data)) fmt = 'woff';
+        else if (/font\/otf|font\/opentype/i.test(data)) fmt = 'opentype';
+        else if (/font\/ttf|font\/truetype/i.test(data)) fmt = 'truetype';
+        customFontFace = '@font-face{font-family:"' + safeName + '";src:url("' + data.replace(/"/g, '') + '") format("' + fmt + '");font-display:swap;}\n';
+      }
+    }
+
     return '/* PolyKit generated theme */\n' +
+      customFontFace +
       'html[data-polykit="on"]:root {\n' + lightTokens + '\n}\n' +
       'html[data-polykit="on"][data-theme="dark"]:root {\n' + darkTokens + '\n}\n' +
       '\n' +
