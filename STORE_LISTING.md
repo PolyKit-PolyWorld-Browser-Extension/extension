@@ -6,7 +6,7 @@ WHAT IT DOES
 
 Twenty Six Point Six — an optional classic wide layout for PolyWorld. It brings back a wider, fixed-sidebar layout with a classic rail (balance/currency/quick links) while still working with any appearance mode and your color/radius settings.
 
-Blocked word highlighting — as you type into a text field, any word/phrase on the bundled pw-profanity-words list gets highlighted in red right where you're typing. You see the problem before you hit send. This is on by default and can be turned off in the popup.
+Blocked word highlighting — as you type into a text field on polyworld.games/forum/, polyworld.games/settings/, or polyworld.games/profile pages, filtered words get highlighted in red right where you're typing. You see the problem before you hit send. It only runs on those page paths and can be turned off in the popup.
 
 Themes — set accent, background, panel, and text colors for the site, or pick a built-in preset. Switch appearance (match site / light / dark / auto), swap fonts (including Londrina Solid or your own imported .ttf/.otf/.woff/.woff2 font file, stored locally on your device), adjust text size and corner radius, and use compact navigation or reduced seasonal effects. An optional custom CSS box is available for advanced tweaks.
 

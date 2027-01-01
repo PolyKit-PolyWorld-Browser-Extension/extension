@@ -17,6 +17,8 @@
   var highlightSupported = typeof globalThis.Highlight === 'function' && !!globalThis.CSS && !!CSS.highlights;
   var HIGHLIGHT_NAME = 'pw-profanity';
   var enabled = true;
+  var settingEnabled = true;
+  var lastSeenHref = location.href;
   var ext = globalThis.chrome || globalThis.browser;
   var SETTINGS_KEY = (PolyKit && PolyKit.SETTINGS_KEY) || 'polykit.settings.v1';
 
@@ -32,7 +34,22 @@
     filterCache.set(key, val);
   }
 
+  function isFilterAllowedPage() {
+    try {
+      if (location.protocol !== 'https:') return false;
+      if (String(location.hostname || '').toLowerCase() !== 'polyworld.games') return false;
+      var path = location.pathname || '/';
+      if (path === '/forum' || path.indexOf('/forum/') === 0) return true;
+      if (path === '/settings' || path.indexOf('/settings/') === 0) return true;
+      if (path.indexOf('/profile') === 0) return true;
+      return false;
+    } catch (e) {
+      return false;
+    }
+  }
+
   function fetchFiltered(text) {
+    if (!enabled || !isFilterAllowedPage()) return Promise.resolve(text);
     if (!text || !text.trim()) return Promise.resolve(text);
     if (filterCache.has(text)) return Promise.resolve(filterCache.get(text));
     if (inFlight.has(text)) return inFlight.get(text);
@@ -327,7 +344,7 @@
     }
 
     Promise.all(tasks).then(function (results) {
-      if (seq !== requestSeq || !enabled || activeField !== root || activeKind !== 'editable') return;
+      if (seq !== requestSeq || !enabled || !isFilterAllowedPage() || activeField !== root || activeKind !== 'editable') return;
       var ranges = [];
       for (var i = 0; i < results.length; i++) {
         var item = results[i];
@@ -400,7 +417,7 @@
       if (!allowFetch) return;
       var seq = ++requestSeq;
       fetchFiltered(value).then(function (filtered) {
-        if (seq !== requestSeq || !enabled || activeField !== target || activeKind !== 'field') return;
+        if (seq !== requestSeq || !enabled || !isFilterAllowedPage() || activeField !== target || activeKind !== 'field') return;
         syncFieldOverlay(target, filtered);
       });
     } else if (kind === 'editable') {
@@ -424,6 +441,10 @@
   }
 
   function attachField(field, kind, shouldFetch) {
+    if (!enabled || !isFilterAllowedPage()) {
+      detach();
+      return;
+    }
     ensureStyle();
     var isNewField = activeField !== field || activeKind !== kind;
     activeField = field;
@@ -482,6 +503,10 @@
       if (t) return;
     }
     setTimeout(function () {
+      if (!enabled || !isFilterAllowedPage()) {
+        detach();
+        return;
+      }
       var ae = document.activeElement;
       var t = resolveTarget(ae);
       if (t) attachField(t.el, t.kind, true);
@@ -489,14 +514,49 @@
     }, 10);
   }
 
-  function applyEnabled(next) {
-    enabled = !!next;
+  function updateEffectiveEnabled() {
+    var next = settingEnabled && isFilterAllowedPage();
+    lastSeenHref = location.href;
+    if (next === enabled) return;
+    enabled = next;
     if (!enabled) {
       detach();
       return;
     }
     var t = resolveTarget(document.activeElement);
     if (t) attachField(t.el, t.kind, true);
+  }
+
+  function applyEnabled(next) {
+    settingEnabled = !!next;
+    updateEffectiveEnabled();
+  }
+
+  function setupLocationWatch() {
+    function check() {
+      if (location.href !== lastSeenHref) updateEffectiveEnabled();
+    }
+    window.addEventListener('popstate', check, true);
+    window.addEventListener('hashchange', check, true);
+    try {
+      var origPush = history.pushState;
+      var origReplace = history.replaceState;
+      if (origPush) {
+        history.pushState = function () {
+          var r = origPush.apply(this, arguments);
+          check();
+          return r;
+        };
+      }
+      if (origReplace) {
+        history.replaceState = function () {
+          var r = origReplace.apply(this, arguments);
+          check();
+          return r;
+        };
+      }
+    } catch (e) {}
+    setInterval(check, 1000);
   }
 
   function loadSetting() {
@@ -523,6 +583,7 @@
   }
 
   function init() {
+    enabled = settingEnabled && isFilterAllowedPage();
     ensureStyle();
     document.addEventListener('focusin', handleFocusIn, true);
     document.addEventListener('input', handleInput, true);
@@ -534,6 +595,7 @@
 
     loadSetting();
     listenSetting();
+    setupLocationWatch();
 
     var t = resolveTarget(document.activeElement);
     if (t && enabled) attachField(t.el, t.kind, true);
